@@ -5,7 +5,7 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1, viewport-fit=cover" name="viewport"/>
 <meta content="dark light" name="color-scheme"/>
-<meta content="#060608" id="tcolor" name="theme-color"/>
+<meta content="#0B0A09" id="tcolor" name="theme-color"/>
 <title>aureon.defender</title>
 <link href="/icon.png" rel="icon" type="image/png"/>
 <link href="/icon-180.png" rel="apple-touch-icon"/>
@@ -363,7 +363,7 @@ body[data-reduced=true] *,body[data-reduced=true] *::before,body[data-reduced=tr
 
 @media(min-width:821px){body[data-dock=right]{grid-template-columns:minmax(0,1fr) 224px;grid-template-areas:"top top" "main nav"}body[data-dock=right] #nav{border-left:1px solid var(--line);border-right:0}}
 body[data-dock=bottom]{grid-template-columns:minmax(0,1fr);grid-template-rows:58px minmax(0,1fr) 70px;grid-template-areas:"top" "main" "nav"}body[data-dock=bottom] #nav{padding:6px 12px;flex-direction:row;gap:6px;overflow-x:auto;border-right:0;border-top:1px solid var(--line);border-radius:20px 20px 0 0}body[data-dock=bottom] #nav .brand,body[data-dock=bottom] #nav .navlabel,body[data-dock=bottom] #nav .navfoot,body[data-dock=bottom] #nav .spacer{display:none}body[data-dock=bottom] #nav button{flex-shrink:0;font-size:11px;padding:8px 12px}body[data-dock=bottom] #nav button[aria-current=page]::after{display:none}
-@media(pointer:fine){body[data-cursor=precision],body[data-cursor=precision] button,body[data-cursor=precision] a{cursor:crosshair}body[data-cursor=lime],body[data-cursor=lime] button,body[data-cursor=lime] a{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Cpath d='M3 2L3 25L9 19L14 29L19 26L14 17L24 16Z' fill='%23101413' stroke='%23d5f9a1' stroke-width='2'/%3E%3C/svg%3E") 3 2,auto}}#cres{white-space:pre-wrap;overflow-wrap:anywhere}#scan-findings{max-height:500px;overflow:auto}#scan-findings input{flex-shrink:0}#ui-dock,#ui-cursor{max-width:100%}
+@media(pointer:fine){body[data-cursor=precision],body[data-cursor=precision] button,body[data-cursor=precision] a{cursor:crosshair}body[data-cursor=ivory],body[data-cursor=ivory] button,body[data-cursor=ivory] a{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Cpath d='M3 2L3 25L9 19L14 29L19 26L14 17L24 16Z' fill='%230B0A09' stroke='%23E3CDB4' stroke-width='2'/%3E%3C/svg%3E") 3 2,auto}}#cres{white-space:pre-wrap;overflow-wrap:anywhere}#scan-findings{max-height:500px;overflow:auto}#scan-findings input{flex-shrink:0}#ui-dock,#ui-cursor{max-width:100%}
 /* Keep grid children and controls inside their allocated space. */
 body{grid-template-columns:216px minmax(0,1fr)}main,.page,.grid,.card,.card>.bd,.grow,.rows>div,.field,.ph{min-width:0;max-width:100%}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.grid.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.grid.g4{grid-template-columns:repeat(4,minmax(0,1fr))}.card,.btn,.rows,.field,pre{overflow-wrap:anywhere}.btn{white-space:normal;max-width:100%;height:auto}.btns,.card>.hd,.ph{flex-wrap:wrap}.field>label,.field>span:first-child{min-width:0;overflow-wrap:anywhere}.sw{flex:none}input,select,textarea{max-width:100%;min-width:0}.scroll{overflow:auto}.nav-search{display:grid;gap:5px;padding:0 8px 14px;flex:none;font-size:10px}.nav-search input{width:100%}#nav-search-empty{padding:10px;color:var(--muted);font-size:12px}#nav [hidden]{display:none!important}#p-controls #cbody{grid-template-columns:minmax(0,1fr)}#p-controls #cbody>.grid.g3{grid-template-columns:repeat(3,minmax(0,1fr))}#p-controls .field{gap:10px;flex-wrap:wrap}#p-controls .field .sw{margin-left:auto}.tbl{max-width:100%;table-layout:fixed}.tbl td,.tbl th{white-space:normal}.mono{overflow-wrap:anywhere}.rows .r{min-width:0}.page .n{white-space:normal}
 @media(max-width:1100px){#p-controls #cbody>.grid.g3{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}.grid.g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -409,12 +409,221 @@ body.ap-danger .signal-orbit{--accent:var(--danger)}
 @media (max-width:1100px){.autopilot{grid-template-columns:1fr 1fr}.autopilot>div:nth-child(3){border-left:0}.autopilot>div:nth-child(n+3){border-top:1px solid var(--line)}}
 @media (max-width:620px){.autopilot{grid-template-columns:1fr}.autopilot>div{border-left:0;border-top:1px solid var(--line)}.autopilot>div:first-child{border-top:0}}
 @media (prefers-reduced-motion:reduce){.signal-orbit .sweep,.signal-orbit .sat,.autopilot::after{animation:none!important}}
-</style></head>
+</style><style id="nocturne-design">/* Nocturne: the pond behind the whole app, one warm surround for sidebar and header, clear glass on top,
+   inward-curved corners, Fraunces / Inter / IBM Plex Mono (bundled, OFL, works offline). */
+@font-face{font-family:"Fraunces";src:url(/fonts/fraunces.woff2) format("woff2");font-weight:200 500;font-display:swap}
+@font-face{font-family:"Inter";src:url(/fonts/inter.woff2) format("woff2");font-weight:400 600;font-display:swap}
+@font-face{font-family:"IBM Plex Mono";src:url(/fonts/plex-mono.woff2) format("woff2");font-weight:400;font-display:swap}
+:root{--bg:#0B0A09;--raise:#0B0A09;--surface:#16120E;--accent:#E3CDB4;--text:#F4EADD;--fg:#F4EADD;--muted:#BDB3A7;--faint:#8F857A;
+  --blush:#C59E82;--sage:#9DB397;--ember:#DA7660;--amber:#D99545;--ok:#9DB397;--warn:#D99545;--danger:#DA7660;--info:#BDB3A7;
+  --line:rgba(244,234,221,.08);--line-strong:rgba(244,234,221,.16);--tint:rgba(255,244,230,.05);--tint2:rgba(255,244,230,.085);
+  --hover:rgba(255,244,230,.06);--sel:rgba(227,205,180,.13);--on-accent:#1A140F;
+  --font:"Inter","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;--display:"Fraunces","Sitka Display",Georgia,serif;
+  --mono:"IBM Plex Mono","Cascadia Mono",Consolas,ui-monospace,monospace;--r:20px;--r-sm:12px;
+  --glass:linear-gradient(180deg,rgba(255,244,230,.075),rgba(255,244,230,.025)),rgba(16,13,10,.32);
+  --ease:cubic-bezier(.2,.7,.2,1);color-scheme:dark}
+/* type stays lowercase, as in the mockups (the house rule above) */
+body{font:13.5px/1.55 var(--font);color:var(--fg);background:var(--bg);font-feature-settings:"cv11","ss01"}
+/* one surround: sidebar and header sit on the same dimmed pond, so nothing mismatches at their seam */
+body::before{display:none}
+body{background:linear-gradient(rgba(26,22,18,.9),rgba(26,22,18,.9)),url(/nocturne.jpg) 0% 85%/max(130vw,180vh) auto no-repeat fixed,#0B0A09}
+body>header,#nav{background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;border:0}
+body{grid-template-columns:232px minmax(0,1fr);grid-template-rows:64px minmax(0,1fr);grid-template-areas:"nav top" "nav main"}
+body>header{padding:0 30px 0 26px}
+body>header .breadcrumb{font:12px var(--font);color:var(--muted);gap:10px}
+body>header .breadcrumb span:first-child{color:var(--faint)}
+#crumbtitle{color:var(--fg);font-weight:500}
+.hstat{gap:16px;color:var(--muted);font-size:12px}
+.state{background:var(--tint);border:0;color:var(--fg);padding:5px 11px}
+.clock{font:400 12.5px var(--mono);color:var(--accent);letter-spacing:.02em}
+.dot{background:var(--sage)}
+/* the main panel is a window onto the pond: same image, same place, inward corners; only it scrolls */
+main#main{--ir:30px;-webkit-mask:var(--m);mask:var(--m);-webkit-mask-composite:source-in;mask-composite:intersect;
+  --m:radial-gradient(circle var(--ir) at 0 0,#0000 98%,#000),radial-gradient(circle var(--ir) at 100% 0,#0000 98%,#000),radial-gradient(circle var(--ir) at 0 100%,#0000 98%,#000),radial-gradient(circle var(--ir) at 100% 100%,#0000 98%,#000);
+  margin:0 14px 14px 0;scrollbar-width:none;
+  background:linear-gradient(180deg,rgba(10,9,8,.12),rgba(10,9,8,.34)),url(/nocturne.jpg) 0% 85%/max(130vw,180vh) auto no-repeat fixed,#0B0A09}
+main#main::-webkit-scrollbar{display:none}
+/* sub-tabs: quiet pills at the top of the panel */
+#subnav{display:flex;gap:6px;padding:18px 34px 0;flex-wrap:wrap;max-width:1480px;margin:0 auto}
+#subnav[hidden]{display:none}
+#subnav button{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;font:500 12.5px var(--font);color:var(--muted);
+  background:rgba(16,13,10,.35);backdrop-filter:blur(14px);transition:background .18s var(--ease),color .18s var(--ease)}
+#subnav button:hover{color:var(--fg);background:rgba(255,244,230,.08)}
+#subnav button[aria-selected=true]{color:var(--on-accent);background:var(--accent)}
+#subnav button[hidden]{display:none}
+#subnav button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#subnav .count{font:500 10.5px var(--mono);color:inherit;opacity:.8}
+#subnav .count:empty{display:none}
+/* sidebar */
+#nav{padding:22px 14px 16px;gap:3px;scrollbar-width:none}
+#nav::-webkit-scrollbar{display:none}
+#nav .brand{padding:2px 10px 22px;font:400 21px var(--display);letter-spacing:-.01em;color:var(--fg);gap:11px}
+#nav .brand img{width:30px;height:30px;border-radius:9px}
+#nav .brand small{font:500 9px var(--font);letter-spacing:.26em;color:var(--faint);margin-top:2px;text-transform:uppercase}
+#nav .nav-search{padding:0 4px 16px;font-size:10px}
+#nav .nav-search>span{display:none}
+#nav .nav-search input{background:var(--tint);border-radius:12px;padding:9px 12px;font-size:12.5px}
+#nav button{min-height:40px;padding:10px 13px;border-radius:14px;font:500 13px var(--font);color:var(--muted);gap:12px;position:relative;overflow:hidden;
+  transition:background .2s var(--ease),color .2s var(--ease)}
+#nav button svg{width:17px;height:17px;stroke-width:1.6}
+#nav button:hover{background:var(--hover);color:var(--fg)}
+#nav button[aria-current=page]{background:var(--sel);color:var(--fg)}
+#nav button[aria-current=page]::after{display:none}
+#nav button[aria-current=page] svg{color:var(--accent)}
+#nav .count{margin-left:auto;font:500 10.5px var(--mono);min-width:20px;height:18px;padding:0 6px;border-radius:999px;display:inline-grid;place-items:center;color:var(--on-accent);background:var(--amber)}
+#nav .count.alert{background:var(--ember);color:#1A0E0A}
+#nav .count:empty{display:none}
+#nav .navfoot{border-top:0;margin-top:14px;padding:14px 12px 0;font-size:11px;color:var(--faint)}
+#nav .navfoot strong{color:var(--muted);font-weight:500}
+/* pages */
+.page{max-width:1480px;padding:28px 34px 64px;gap:22px}
+.page.on{animation:nt-rise .42s var(--ease) both}
+@keyframes nt-rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.signal-eyebrow{font:500 10.5px var(--font);letter-spacing:.2em;color:var(--blush);margin-bottom:-8px}
+.signal-eyebrow span{color:var(--faint)}
+h1,.ph h1,.signal-hero h1{font-family:var(--display);font-weight:300;letter-spacing:-.02em;color:var(--fg)}
+.ph h1{font-size:clamp(30px,2.8vw,44px);line-height:1.1}
+.signal-hero h1{font-size:clamp(36px,3.6vw,56px);line-height:1.04}
+.ph .sub,.signal-hero p{color:var(--muted);font-size:13px;line-height:1.7}
+h2,.card h2{font:500 15.5px var(--font);letter-spacing:-.005em}
+.card>.hd h2{font-family:var(--display);font-weight:400;font-size:18px;letter-spacing:-.01em}
+.mono,code,kbd,pre{font-family:var(--mono)}
+.num,.stat .v,.vital .v,.autopilot .v{font-variant-numeric:tabular-nums}
+/* clear glass, inward corners */
+.card,.banner,.vitalgrid,.autopilot,#p-overview>#stats,.look,.signal-palette,.toast{
+  background:var(--glass);backdrop-filter:blur(22px) saturate(140%);-webkit-backdrop-filter:blur(22px) saturate(140%);border:0;border-radius:0;box-shadow:none}
+.card,.banner,.vitalgrid,.autopilot,#p-overview>#stats,.look,.signal-palette{--ir:22px;
+  --m:radial-gradient(circle var(--ir) at 0 0,#0000 98%,#000),radial-gradient(circle var(--ir) at 100% 0,#0000 98%,#000),radial-gradient(circle var(--ir) at 0 100%,#0000 98%,#000),radial-gradient(circle var(--ir) at 100% 100%,#0000 98%,#000);
+  -webkit-mask:var(--m);mask:var(--m);-webkit-mask-composite:source-in;mask-composite:intersect}
+.banner,.look,.signal-palette{--ir:14px}
+.card>.hd{border-bottom:0;padding:20px 24px 8px;min-height:0}
+.card>.bd{padding:12px 24px 24px}
+.card>.bd.flush{padding:4px 12px 14px}
+.card .card{background:rgba(255,244,230,.035);backdrop-filter:none;-webkit-backdrop-filter:none}
+/* hero and stats on the pond */
+.signal-hero{min-height:300px;padding:10px 0 8px}
+.signal-orbit,.signal-orbit::before{border-color:rgba(227,205,180,.18)}
+.signal-orbit svg{background:rgba(11,10,9,.55);stroke:var(--accent)}
+#p-overview>#stats{gap:0;padding:0 8px}
+#stats .stat{background:transparent}
+#stats .stat+.stat{border-left:1px solid var(--line)}
+.stat .l,.vital .l,.autopilot .k{font:500 10px var(--font);letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.stat .v,.vital .v,.autopilot .v{font-family:var(--display);font-weight:300;letter-spacing:-.02em}
+.stat .v{font-size:32px}
+.stat .h,.vital .h,.autopilot .h{color:var(--faint)}
+.stat:hover{transform:none}
+.vitalgrid .vital+.vital,.autopilot>div{border-color:var(--line)}
+.banner{border-left:0;padding:18px 24px;position:relative}
+.banner::before{content:"";position:absolute;left:0;top:18px;bottom:18px;width:3px;border-radius:3px;background:var(--sage)}
+.banner.warn::before{background:var(--amber)}.banner.danger::before{background:var(--ember)}.banner.off::before{background:var(--faint)}
+.banner .t{font:400 19px var(--display);letter-spacing:-.01em}
+.banner .glyph{color:var(--sage)}.banner.warn .glyph{color:var(--amber)}.banner.danger .glyph{color:var(--ember)}
+/* rows and tables */
+.rows>div{border-top:0;border-radius:14px;padding:12px 14px}
+.rows>div:hover{background:rgba(255,244,230,.05)}
+.tbl th{font:500 10px var(--font);letter-spacing:.14em;color:var(--muted);border:0;background:transparent}
+.tbl td{border-top:1px solid var(--line)}
+.tbl tr:first-child td{border-top:0}
+.tbl tbody tr:hover td{background:rgba(255,244,230,.04)}
+.day{font:500 11px var(--font);letter-spacing:.12em;text-transform:uppercase;color:var(--blush);background:transparent;border:0;position:static}
+.sev{background:var(--faint)}.sev.high{background:var(--ember)}.sev.medium{background:var(--amber)}.sev.low{background:var(--blush)}
+.ic{background:rgba(255,244,230,.06);color:var(--accent);border-radius:11px}
+.ic.hot{color:var(--ember);background:rgba(218,118,96,.14)}
+.tag{background:rgba(255,244,230,.07);color:var(--muted);border:0;border-radius:999px}
+.tag.ok{background:rgba(157,179,151,.16);color:var(--sage)}.tag.warn{background:rgba(217,149,69,.16);color:var(--amber)}.tag.danger{background:rgba(218,118,96,.16);color:var(--ember)}
+.empty b{font-family:var(--display);font-weight:300;font-size:20px}
+.field{border-top:0;border-radius:12px}
+.field:hover{background:rgba(255,244,230,.04)}
+/* controls */
+.btn{position:relative;overflow:hidden;border:0;border-radius:999px;background:rgba(255,244,230,.08);color:var(--fg);font:500 12.5px var(--font);padding:9px 17px;min-height:38px;
+  transition:background .2s var(--ease),transform .12s var(--ease)}
+.btn:hover{background:rgba(255,244,230,.14);border-color:transparent}
+.btn.primary{background:var(--accent);color:var(--on-accent);font-weight:600}
+.btn.primary:hover{background:#EEDCC6}
+.btn.sm{min-height:30px;padding:5px 13px;font-size:12px}
+.btn::after,#nav button::after,#subnav button::after{content:"";position:absolute;left:var(--rx,50%);top:var(--ry,50%);width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;
+  background:currentColor;opacity:0;transform:scale(0);pointer-events:none}
+.btn.rippling::after,#nav button.rippling::after,#subnav button.rippling::after{animation:nt-ripple .55s var(--ease)}
+@keyframes nt-ripple{from{opacity:.22;transform:scale(0)}to{opacity:0;transform:scale(28)}}
+input[type=text],input[type=password],input[type=search],select,textarea{background:rgba(255,244,230,.06);border:0;border-radius:12px;color:var(--fg);font-family:var(--font)}
+input[type=text]:focus,input[type=password]:focus,input[type=search]:focus,select:focus{background:rgba(255,244,230,.1);outline:1px solid rgba(227,205,180,.35)}
+select option{background:#16120E;color:var(--fg)}
+.seg{background:rgba(255,244,230,.06);border:0;border-radius:999px}
+.seg{padding:3px;gap:2px;border-bottom:0;flex-wrap:wrap}.seg button{padding:6px 13px;margin:0;border-radius:999px;border-bottom:0;font-size:12px}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
+.sw span{background:rgba(255,244,230,.14)}
+.sw input:checked+span{background:var(--sage)}.sw input:checked+span::after{background:#14110D}
+.tabs{border-bottom:0;padding:4px 0;gap:6px}.tabs button{border-radius:999px;padding:7px 14px;border-bottom:0;margin:0}.tabs button[aria-selected=true]{background:var(--sel);color:var(--fg);border-color:transparent}
+.ring{background:radial-gradient(closest-side,#15110D 76%,transparent 78%),conic-gradient(var(--accent) calc(var(--p)*1%),rgba(255,244,230,.08) 0)}
+.ring b{font-family:var(--display);font-weight:300}
+a.ext{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* toasts */
+.toasts{top:76px;right:30px}
+.toast{background:rgba(22,18,14,.82);border-radius:18px}
+.toast.ok .ic{color:var(--sage);background:rgba(157,179,151,.14)}.toast.medium .ic{color:var(--amber);background:rgba(217,149,69,.14)}.toast.high .ic{color:var(--ember);background:rgba(218,118,96,.14)}
+/* the one interface card in Settings · Appearance */
+.nocturne-look{display:flex;gap:18px;align-items:center}
+.nocturne-look img{width:180px;aspect-ratio:16/10;object-fit:cover;border-radius:14px;flex:none}
+.nocturne-look b{font:300 24px var(--display);display:block;margin-bottom:4px}
+.nocturne-swatches{display:flex;gap:6px;margin-top:12px}.nocturne-swatches i{width:18px;height:18px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+/* docks */
+@media(min-width:821px){body[data-dock=right]{grid-template-columns:minmax(0,1fr) 232px;grid-template-areas:"top nav" "main nav"}body[data-dock=right] main#main{margin:0 0 14px 14px}}
+body[data-dock=bottom] main#main{margin:0 14px}
+body[data-dock=bottom] #nav{background:transparent;border:0;border-radius:0}
+/* narrow windows: the panel keeps its corners, the sidebar becomes a strip */
+@media(max-width:820px){body{grid-template-columns:minmax(0,1fr);grid-template-rows:58px auto minmax(0,1fr);grid-template-areas:"top" "nav" "main"}body>header{padding:0 18px}#nav{padding:6px 12px 10px;flex-direction:row;gap:6px;overflow-x:auto}#nav button{flex:none;min-height:38px;padding:8px 12px}main#main{margin:0 10px 10px;--ir:22px}#nav{background:transparent}#subnav{padding:14px 18px 0}.page{padding:22px 18px 50px}
+  #nav .count{display:none}.nocturne-look{flex-direction:column;align-items:flex-start}.nocturne-look img{width:100%}}
+body[data-reduced=true] .btn::after,body[data-reduced=true] #nav button::after,body[data-reduced=true] #subnav button::after{display:none}
+@media(prefers-reduced-motion:reduce){.btn::after,#nav button::after,#subnav button::after{display:none}.page.on{animation:none}}
+/* ---- Home: the pond in 3D. Water plane tilted away from you, ripples spreading on it, the mark floating above its
+   reflection, one light circling on the tilted orbit. Old orbit parts (sweep, satellites, halo) are retired. ---- */
+.signal-orbit.nt-pond3d{width:240px;height:210px;border:0;border-radius:0;display:block;position:relative;perspective:720px;perspective-origin:50% 30%}
+.signal-orbit.nt-pond3d::before,.signal-orbit.nt-pond3d::after{display:none}
+.nt-scene{position:absolute;inset:0;transform-style:preserve-3d;animation:nt-sway 14s ease-in-out infinite}
+.nt-water{position:absolute;left:50%;top:64%;width:230px;height:230px;margin:-115px 0 0 -115px;transform:rotateX(72deg);transform-style:preserve-3d;border-radius:50%;
+  background:radial-gradient(closest-side,rgba(217,149,69,.22),rgba(197,158,130,.08) 55%,transparent 72%)}
+.nt-rip,.nt-ring{position:absolute;inset:0;margin:auto;border-radius:50%;pointer-events:none}
+.nt-rip{width:60px;height:60px;border:1.5px solid rgba(227,205,180,.55);opacity:0;animation:nt-ripple-out 6s cubic-bezier(.2,.6,.3,1) infinite}
+.nt-rip.r2{animation-delay:-2s}.nt-rip.r3{animation-delay:-4s}
+.nt-ring{width:200px;height:200px;border:1px solid rgba(227,205,180,.16)}
+.nt-ring.b{width:132px;height:132px;border-color:rgba(227,205,180,.24)}
+.nt-orbit{position:absolute;inset:0;margin:auto;width:200px;height:200px;border-radius:50%;animation:nt-spin 16s linear infinite;transform-style:preserve-3d}
+.nt-orbit b{position:absolute;top:-5px;left:50%;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:#F4EADD;
+  box-shadow:0 0 0 4px rgba(227,205,180,.14),0 0 22px 4px rgba(217,149,69,.55);transform:rotateX(-72deg)}
+.nt-reflect{position:absolute;left:50%;top:64%;width:64px;height:20px;margin:-2px 0 0 -32px;border-radius:50%;
+  background:radial-gradient(closest-side,rgba(227,205,180,.42),rgba(227,205,180,0));filter:blur(3px);animation:nt-glint 4.2s ease-in-out infinite}
+.nt-float{position:absolute;left:50%;top:17%;width:96px;height:96px;margin-left:-48px;transform:translateZ(30px);animation:nt-bob 4.2s ease-in-out infinite;
+  filter:drop-shadow(0 14px 18px rgba(0,0,0,.45)) drop-shadow(0 0 16px rgba(217,149,69,.22))}
+.nt-float svg{width:100%;height:100%;overflow:visible;background:none!important;padding:0!important;stroke:none!important;animation:none!important;border-radius:0!important}
+.nt-float .nt-sh{fill:rgba(227,205,180,.1);stroke:#E3CDB4;stroke-width:1.3;stroke-linejoin:round}
+.nt-float .nt-pl{fill:#C59E82}.nt-float .nt-pc{fill:#F4EADD}
+.nt-float .nt-wl{stroke:#D99545;stroke-width:1.1;stroke-linecap:round}
+@keyframes nt-spin{to{transform:rotate(360deg)}}
+@keyframes nt-ripple-out{0%{transform:scale(.35);opacity:0}12%{opacity:.9}100%{transform:scale(3.3);opacity:0}}
+@keyframes nt-bob{0%,100%{transform:translateZ(30px) translateY(0)}50%{transform:translateZ(30px) translateY(-7px)}}
+@keyframes nt-glint{0%,100%{opacity:.85;transform:scaleX(1)}50%{opacity:.5;transform:scaleX(.82)}}
+@keyframes nt-sway{0%,100%{transform:rotateY(-9deg)}50%{transform:rotateY(9deg)}}
+/* something needs you: the light and the ripples warm to ember, the mark keeps still */
+body.ap-danger .nt-rip{border-color:rgba(218,118,96,.7)}
+body.ap-danger .nt-orbit b{background:#DA7660;box-shadow:0 0 0 4px rgba(218,118,96,.18),0 0 22px 4px rgba(218,118,96,.6)}
+body.ap-danger .nt-water{background:radial-gradient(closest-side,rgba(218,118,96,.24),rgba(197,158,130,.06) 55%,transparent 72%)}
+/* engine off: the pond goes still */
+body.nt-still .nt-rip,body.nt-still .nt-orbit{animation-play-state:paused}
+/* autopilot strips: the moving light is warm, the bars are ivory to amber */
+.autopilot::after{background:linear-gradient(90deg,transparent,rgba(227,205,180,.55),transparent)}
+.autopilot .bar i,.scan-bar i{background:linear-gradient(90deg,#C59E82,#E3CDB4)}
+.autopilot .live{background:var(--sage)}
+@keyframes ap-ping{0%{box-shadow:0 0 0 0 rgba(157,179,151,.55)}80%,100%{box-shadow:0 0 0 9px transparent}}
+@media(max-width:950px){.signal-orbit.nt-pond3d{width:190px;height:180px}.nt-water{width:180px;height:180px;margin:-90px 0 0 -90px}.nt-ring{width:160px;height:160px}.nt-orbit{width:160px;height:160px}.nt-float{width:78px;height:78px;margin-left:-39px}}
+body[data-reduced=true] .nt-scene,body[data-reduced=true] .nt-scene *{animation:none!important}
+body[data-reduced=true] .nt-rip{opacity:.35;transform:scale(1.6)}body[data-reduced=true] .nt-rip.r2{opacity:.18;transform:scale(2.6)}body[data-reduced=true] .nt-rip.r3{display:none}
+@media(prefers-reduced-motion:reduce){.nt-scene,.nt-scene *{animation:none!important}.nt-rip{opacity:.35;transform:scale(1.6)}.nt-rip.r2{opacity:.18;transform:scale(2.6)}.nt-rip.r3{display:none}}</style></head>
 <body>
-<header><div class="breadcrumb"><span>Workspace</span><span>/</span><strong id="crumbtitle">Overview</strong></div><div class="hstat"><span aria-live="polite" class="signal-action-state" role="status"><i class="signal-spinner"></i><span id="action-label">Working</span></span><span class="state" id="hstate"><span class="dot off"></span>Connecting</span><span class="eng" id="heng"></span><span class="clock" id="clock"></span></div></header>
+<header><div class="breadcrumb"><span>aureon</span><span>/</span><strong id="crumbtitle">Home · Overview</strong></div><div class="hstat"><span aria-live="polite" class="signal-action-state" role="status"><i class="signal-spinner"></i><span id="action-label">Working</span></span><span class="state" id="hstate"><span class="dot off"></span>Connecting</span><span class="eng" id="heng"></span><span class="clock" id="clock"></span></div></header>
 <nav aria-label="Sections" id="nav"></nav>
-<main id="main"><section aria-labelledby="signal-title" class="page on" id="p-overview"><div class="signal-eyebrow">PERSONAL WORKSPACE <span>/</span> OVERVIEW</div>
-<div class="signal-hero"><div><h1 id="signal-title">Everything in view.<br/>Nothing in the way.</h1><p>Your hardware, privacy and protection.<br/>One considered place to keep watch.</p><div class="btns"><button class="btn primary" data-go="scan">Start a scan <span aria-hidden="true">→</span></button><button class="btn" data-go="activity">View activity</button></div></div><div class="signal-visual"><div aria-hidden="true" class="signal-orbit"><span class="sweep"></span><span class="halo"></span><span class="sat"></span><span class="sat b"></span><svg fill="none" stroke-width="1.4" viewbox="0 0 24 24"><path d="M12 2 4 5v7c0 5 8 10 8 10s8-5 8-10V5z"></path><path d="m8 15 4-8 4 8m-6-3h4"></path></svg></div><div><div id="mfam"></div><b id="mname">This laptop</b><br/><span class="state" id="mstate">Connecting</span></div></div></div><div class="card autopilot" id="autopilot" aria-live="polite"></div><div class="card autopilot memory" id="memory"></div><div class="grid g4" id="stats"></div><div class="vitalgrid" id="vitals"></div><div class="signal-overview-grid"><div class="card"><div class="hd"><h2>Recorded activity</h2><span class="muted">Last 24 hours</span></div><div class="bd"><div id="signal-history"></div><div class="signal-history-note">Event counts from loaded local history. This is not a scan-progress estimate.</div></div></div><div class="card"><div class="hd"><h2>Feed coverage</h2><button class="btn sm" data-go="settings">Configure</button></div><div class="bd" id="signal-feeds"></div></div></div>
+<main id="main"><section aria-labelledby="signal-title" class="page on" id="p-overview"><div class="signal-eyebrow">HOME <span>/</span> OVERVIEW</div>
+<div class="signal-hero"><div><h1 id="signal-title">Everything in view.<br/>Nothing in the way.</h1><p>Your hardware, privacy and protection.<br/>One considered place to keep watch.</p><div class="btns"><button class="btn primary" data-go="scan">Start a scan <span aria-hidden="true">→</span></button><button class="btn" data-go="activity">View activity</button></div></div><div class="signal-visual"><div aria-hidden="true" class="signal-orbit nt-pond3d"><div class="nt-scene"><div class="nt-water"><i class="nt-rip"></i><i class="nt-rip r2"></i><i class="nt-rip r3"></i><i class="nt-ring"></i><i class="nt-ring b"></i><i class="nt-orbit"><b></b></i></div><div class="nt-reflect"></div><div class="nt-float"><svg fill="none" viewBox="0 0 34 34"><path class="nt-sh" d="M17 3l11 4v9c0 7-5 12-11 15C11 28 6 23 6 16V7z"/><path class="nt-pl" d="M17 24c-3.2-1.6-6.2-3.6-7.6-6.6 3 .3 5.6 2 7.6 4.4 2-2.4 4.6-4.1 7.6-4.4-1.4 3-4.4 5-7.6 6.6z"/><path class="nt-pc" d="M17 23.2c-1.9-2.4-2.6-5.3-1.6-8.7.5-1.4 1-2.3 1.6-3 .6.7 1.1 1.6 1.6 3 1 3.4.3 6.3-1.6 8.7z"/><path class="nt-wl" d="M10.5 25.4h13"/></svg></div></div></div><div><div id="mfam"></div><b id="mname">This laptop</b><br/><span class="state" id="mstate">Connecting</span></div></div></div><div class="card autopilot" id="autopilot" aria-live="polite"></div><div class="card autopilot memory" id="memory"></div><div class="grid g4" id="stats"></div><div class="vitalgrid" id="vitals"></div><div class="signal-overview-grid"><div class="card"><div class="hd"><h2>Recorded activity</h2><span class="muted">Last 24 hours</span></div><div class="bd"><div id="signal-history"></div><div class="signal-history-note">Event counts from loaded local history. This is not a scan-progress estimate.</div></div></div><div class="card"><div class="hd"><h2>Feed coverage</h2><button class="btn sm" data-go="settings">Configure</button></div><div class="bd" id="signal-feeds"></div></div></div>
 <div class="card" id="sentrycard"><div class="hd"><h2>Privacy sentry</h2><span class="sw" title="Hide this window from screen recording"><input aria-label="Hide window from screen recording" id="hidecap" type="checkbox"/><span></span></span></div><div class="bd flush rows" id="sentry"></div></div>
 <div class="card banner" id="banner"><div class="glyph" id="bglyph"></div><div><div class="t" id="t-overview">Starting…</div><div class="s" id="bsub"></div></div>
 <div class="act"><button class="btn" data-go="scan">Scan</button><button class="btn" data-post="/api/radar">Sweep radar</button></div></div>
@@ -427,7 +636,7 @@ body.ap-danger .signal-orbit{--accent:var(--danger)}
 <div class="bd"><div class="meter-row"><div class="ring" id="hring"><b id="hscore">–</b></div><div><div id="hsum">Checking your settings…</div><div class="muted" style="font-size:12.5px">One click sets every protection below to its safest value. One administrator prompt. Everything can be undone.</div></div></div>
 <div class="rows" id="hlist" style="margin-top:10px"></div></div></div>
 <div class="grid g4" id="discover"></div>
-</section><section aria-labelledby="t-activity" class="page" id="p-activity"><div class="signal-eyebrow">PERSONAL WORKSPACE <span>/</span> ACTIVITY</div>
+</section><section aria-labelledby="t-activity" class="page" id="p-activity"><div class="signal-eyebrow">ACTIVITY <span>/</span> TIMELINE</div>
 <div class="ph"><div><h1 id="t-activity">A clear record.</h1><p class="sub">Follow observed changes, checks and findings. Filter by source and inspect their evidence.</p></div>
 <div class="btns"><input aria-label="Filter activity" id="aq" placeholder="Filter" type="search"/><div class="seg" id="af"><button aria-pressed="true" data-f="all">All</button><button aria-pressed="false" data-f="alerts">Alerts</button><button aria-pressed="false" data-f="device">Devices</button><button aria-pressed="false" data-f="defender">Defender</button></div></div></div>
 <div class="grid g2">
@@ -435,7 +644,7 @@ body.ap-danger .signal-orbit{--accent:var(--danger)}
 <div class="card"><div class="hd"><h2 id="dayhead">Today</h2><span class="muted" id="daycount"></span></div><div class="bd flush scroll" style="max-height:520px"><div class="day24" id="day24"></div></div></div>
 </div>
 <div class="card"><div class="bd flush scroll" id="events" style="max-height:none"></div></div>
-</section><section aria-labelledby="t-scan" class="page" id="p-scan"><div class="signal-eyebrow">PERSONAL WORKSPACE <span>/</span> SCAN</div>
+</section><section aria-labelledby="t-scan" class="page" id="p-scan"><div class="signal-eyebrow">HOME <span>/</span> SCAN AND CLEAN</div>
 <div class="ph"><div><h1 id="t-scan">Check before you trust.</h1><p class="sub">Choose files for local scanning, inspect sensitive metadata, or review exposed secrets.</p></div></div>
 <div class="card" style="margin-bottom:20px"><div class="hd"><h2>Full scan & findings</h2><button class="btn sm" id="scan-cancel">Cancel scan</button></div><div class="bd"><p id="scan-progress" style="overflow-wrap:anywhere" role="status">No full scan started.</p><p class="muted">your user folders first, then every fixed drive. runs in the protection engine, so switching tabs or closing this window does not stop it, and it repeats on its own every 3 days when the pc is plugged in or above 50% battery. findings are removed automatically unless a driver, device or the boot chain needs them. links, network drives and aureon's own data are skipped; up to 200,000 files per run.</p><details><summary>Skipped files and scan problems</summary><pre id="scan-diagnostics" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></details><p id="scan-workflow" class="muted"></p><details><summary>Optional engine availability</summary><pre id="integration-status" style="white-space:pre-wrap"></pre></details><div id="scan-findings" class="rows"></div><button class="btn" id="scan-quarantine">Quarantine selected findings</button><p class="muted">Review evidence first. Quarantine is reversible; permanent deletion is available in Quarantine after review. A “clean” result means no enabled detector matched, not proof of safety.</p></div></div><div class="card scan-select"><div class="bd"><div aria-hidden="true" class="scan-emblem"><svg fill="none" stroke="currentColor" stroke-width="1.4" viewbox="0 0 24 24"><circle cx="10" cy="10" r="7"></circle><path d="m16 16 6 6"></path></svg></div><h2>A closer look starts here.</h2><p>Choose files or a folder. Results identify which scanning layers actually ran.</p><div class="btns"><button class="btn primary" id="scan-all">Scan all accessible files</button><button class="btn" data-pickscan="files">Choose files to scan</button><button class="btn" data-pickscan="folder">Choose a folder</button></div><div class="btns" style="margin-top:14px"><button class="btn sm" data-quick="~/Downloads">Downloads</button><button class="btn sm" data-quick="~/Desktop">Desktop</button><button class="btn sm" data-quick="~/Documents">Documents</button><button class="btn sm" data-post="/api/update">Update threat feeds</button><button class="btn sm" data-post="/api/posture">Check security settings</button></div></div></div><div class="grid g3">
 <div class="card"><div class="hd"><h2>Strip metadata layers</h2><span class="sw" title="Clean every download automatically"><input aria-label="Clean downloads automatically" id="autoclean" type="checkbox"/><span></span></span></div><div class="bd"><p class="muted" style="margin:0 0 10px">Creates separate copies with selected known metadata fields removed. JPEG/PNG/WebP/GIF, MP3/FLAC/WAV, Office/OpenDocument, PDF and MP4/MOV have different coverage. PDF cleanup is partial. HEIC and multi-page images are not batch-cleaned. Visible names, watermarks, embedded content and all fingerprints cannot be guaranteed removed. Originals are kept. Up to 128 MiB/file and 2,000 files/batch. Also covers SVG, Ogg/Opus, AIFF, MKV/WebM and ZIP; HEIC/AVIF become JPEG copies when an image plug-in is installed. Every download also loses the website/page address Windows records about it (the safety zone stays).</p>
@@ -446,27 +655,27 @@ body.ap-danger .signal-orbit{--accent:var(--danger)}
 <div class="card"><div class="hd"><h2>Password breach check</h2></div><div class="bd"><p class="muted" style="margin:0 0 10px">Only the first 5 characters of the password's hash leave this PC. Nothing is stored.</p>
 <div class="btns"><input aria-label="Password to check" autocomplete="off" id="pw" placeholder="Password" type="password"/><button class="btn" id="pwgo">Check</button></div><div class="muted" id="pwres" style="margin-top:8px"></div></div></div>
 </div>
-</section><section aria-labelledby="t-passwords" class="page" id="p-passwords"><div class="signal-eyebrow">PERSONAL WORKSPACE <span>/</span> PASSWORDS</div>
+</section><section aria-labelledby="t-passwords" class="page" id="p-passwords"><div class="signal-eyebrow">VAULT <span>/</span> PASSWORDS</div>
 <div class="ph"><div><h1 id="t-passwords">Your secrets. Your space.</h1><p class="sub">A local vault protected by your PIN and Windows account. Keep your recovery limits in mind.</p></div>
 <div class="btns" id="vacts"></div></div>
 <div id="vbody"></div>
-</section><section aria-labelledby="t-controls" class="page" id="p-controls"><div class="signal-eyebrow">PERSONAL WORKSPACE <span>/</span> CONTROLS</div>
+</section><section aria-labelledby="t-controls" class="page" id="p-controls"><div class="signal-eyebrow">PRIVACY <span>/</span> CONTROLS</div>
 <div class="ph"><div><h1 id="t-controls">Control, with intention.</h1><p class="sub">Review the scope and consequence before changing device access or system settings.</p></div></div>
 <div id="cbody"></div>
-</section><section aria-labelledby="t-vault" class="page" id="p-vault"><div class="signal-eyebrow">PERSONAL WORKSPACE <span>/</span> QUARANTINE</div>
+</section><section aria-labelledby="t-vault" class="page" id="p-vault"><div class="signal-eyebrow">ACTIVITY <span>/</span> QUARANTINE</div>
 <div class="ph"><div><h1 id="t-vault">Contained. Documented.</h1><p class="sub">Review quarantined files and their evidence before restoring or deleting them.</p></div></div>
 <div class="card"><div class="bd flush" id="vault"></div></div>
-</section><section aria-labelledby="t-radar" class="page" id="p-radar"><div class="signal-eyebrow">PERSONAL WORKSPACE <span>/</span> RADAR</div>
+</section><section aria-labelledby="t-radar" class="page" id="p-radar"><div class="signal-eyebrow">PRIVACY <span>/</span> RADAR</div>
 <div class="ph"><div><h1 id="t-radar">Know what is present.</h1><p class="sub">Installed software, startup entries and Windows privacy observations. Presence alone is not proof of misuse.</p></div>
 <button class="btn primary" data-post="/api/radar">Sweep now</button></div>
 <div class="grid g4" id="rstats"></div>
 <div class="card"><div class="tabs" id="rtabs" role="tablist"></div><div class="bd flush scroll" id="rbody" style="max-height:560px"></div></div>
 <div class="card" style="margin-top:20px"><div class="hd"><h2>what's draining, running quietly and listening</h2><button class="btn sm" id="drain-load">Check now</button></div><div class="bd"><p class="muted" style="margin:0 0 10px">a rough estimate: battery use is guessed from each program's cpu time over the last 24 hours; windows doesn't split screen, radio and graphics use per program. "quiet" means running in your account with no visible window.</p><div id="drain-body" class="rows"><p class="muted">Not checked yet.</p></div></div></div>
-</section><section aria-labelledby="t-hardware" class="page" id="p-hardware"><div class="signal-eyebrow">PERSONAL WORKSPACE <span>/</span> HARDWARE</div>
+</section><section aria-labelledby="t-hardware" class="page" id="p-hardware"><div class="signal-eyebrow">DEVICES <span>/</span> THIS PC</div>
 <div class="ph"><div><h1 id="t-hardware">Built to be understood.</h1><p class="sub">Explore hardware inventory, physical interfaces, network listeners and available download records.</p></div>
 <div class="btns"><button class="btn" data-post="/api/hardware/refresh">Refresh</button><button class="btn primary" data-post="/api/hardware/report">Export report</button></div></div>
 <div class="card"><div class="hd"><h2>Reported sensors</h2><span class="muted">OS / driver availability varies</span></div><div class="bd" id="sensor-readings"></div></div><div id="hwbody"></div><div class="card"><div class="hd"><h2>Hardware integration plan</h2><span class="muted">Availability, not active protection</span></div><div class="bd"><details><summary>Device, firmware and hardware-layer capabilities</summary><div id="hardware-plan" class="rows"></div></details></div></div>
-</section><section aria-labelledby="t-devices" class="page" id="p-devices"><div class="signal-eyebrow">PERSONAL WORKSPACE <span>/</span> DEVICES</div>
+</section><section aria-labelledby="t-devices" class="page" id="p-devices"><div class="signal-eyebrow">DEVICES <span>/</span> PLUGGED IN</div>
 <div class="ph"><div><h1 id="t-devices">A familiar roll call.</h1><p class="sub">Label devices you recognize. Device names and identifiers do not authenticate an owner.</p></div>
 <div class="btns"><button class="btn" data-post="/api/devices/sweep">Read history</button><button class="btn" id="dclear">Clear Aureon's log</button></div></div>
 <div class="grid g4" id="dstats"></div>
@@ -474,15 +683,15 @@ body.ap-danger .signal-orbit{--accent:var(--danger)}
 <p class="muted" style="margin:-4px 14px 6px">Every laptop, tablet and phone seen on your network or paired here. Mark the ones that are yours; a stranger stands out.</p>
 <div class="bd flush scroll" id="assets" style="max-height:460px"></div></div>
 <div class="card"><div class="hd"><div class="seg" id="dfilter"></div><input aria-label="Filter devices" id="dq" placeholder="Filter devices" style="max-width:240px" type="search"/></div><div class="bd flush scroll" id="dtimeline" style="max-height:620px"></div></div>
-</section><section aria-labelledby="t-netpower" class="page" id="p-netpower"><div class="signal-eyebrow">PERSONAL WORKSPACE <span>/</span> NETWORK &amp; POWER</div>
+</section><section aria-labelledby="t-netpower" class="page" id="p-netpower"><div class="signal-eyebrow">DEVICES <span>/</span> NETWORK &amp; POWER</div>
 <div class="ph"><div><h1 id="t-netpower">Connections. With context.</h1><p class="sub">Keep Wi-Fi and HomePlug observations separate from measured electrical evidence.</p></div></div>
 <div id="netpower"></div>
-</section><section aria-labelledby="t-leaks" class="page" id="p-leaks"><div class="signal-eyebrow">PERSONAL WORKSPACE <span>/</span> LEAKS</div>
+</section><section aria-labelledby="t-leaks" class="page" id="p-leaks"><div class="signal-eyebrow">PRIVACY <span>/</span> LEAKS</div>
 <div class="ph"><div><h1 id="t-leaks">Less exposure. More understanding.</h1><p class="sub">Review privacy settings and their sources. A setting alone does not prove data was transmitted.</p></div>
 <div class="btns"><button class="btn primary" id="leaks-fix-all">Fix all</button><button class="btn" data-post="/api/leaks/undo">Undo my fixes</button></div></div><p class="muted">Fix all previews reversible per-user changes. Administrator and manual fixes remain listed separately; not every privacy trade-off suits every user.</p>
 <div class="card"><div class="bd flush rows" id="leaks"></div></div>
 <div class="card"><div class="hd"><h2>Security products registered with Windows</h2></div><div class="bd flush" id="products"></div></div>
-</section><section aria-labelledby="t-phones" class="page" id="p-phones"><div class="signal-eyebrow">PERSONAL WORKSPACE <span>/</span> PHONES</div>
+</section><section aria-labelledby="t-phones" class="page" id="p-phones"><div class="signal-eyebrow">DEVICES <span>/</span> PHONES</div>
 <div class="ph"><div><h1 id="t-phones">Protection travels. Privileges do not.</h1><p class="sub">Authorized phone inspection and phone-local protection have different capabilities.</p></div>
 <button class="btn primary" data-post="/api/phones/scan">Scan phones</button></div>
 <div id="phones"></div>
@@ -493,7 +702,7 @@ body.ap-danger .signal-orbit{--accent:var(--danger)}
 <div class="card"><div class="hd"><h2>Open on your phone</h2><span class="sw"><input aria-label="Phone link" id="plink" type="checkbox"/><span></span></span></div><div class="bd">
 <p class="muted" style="margin:0 0 8px">A view-only copy on your home WiFi, behind a long private key.</p><div class="mono" id="plinkurl"></div></div></div>
 </div>
-</section><section aria-labelledby="t-browsers" class="page" id="p-browsers"><div class="signal-eyebrow">PERSONAL WORKSPACE <span>/</span> BROWSERS</div>
+</section><section aria-labelledby="t-browsers" class="page" id="p-browsers"><div class="signal-eyebrow">PRIVACY <span>/</span> BROWSERS</div>
 <div class="ph"><div><h1 id="t-browsers">A closer boundary to the web.</h1><p class="sub">Inspect browser companions, supported integrations and their actual installation state.</p></div></div>
 <div class="card"><div class="hd"><h2>noah.shield <span class="muted" id="nver"></span></h2></div><div class="bd flush" id="browsers"></div></div>
 <div class="card"><div class="hd"><h2>Browsers from around the world</h2><span class="muted">Install with one click</span></div><div class="bd flush scroll" id="bcat" style="max-height:520px"></div></div>
@@ -503,9 +712,9 @@ body.ap-danger .signal-orbit{--accent:var(--danger)}
 <div class="card"><div class="hd"><h2>System-wide (aureon.defender)</h2></div><div class="bd"><div class="muted" style="columns:2;column-gap:22px">
 <div>noah's tracker list for every app (DNS)</div><div>noah's YARA rules in the file scanner</div><div>Clipboard guard for keys, cards, seeds</div><div>Leaked-key scan of folders</div><div>Photo metadata cleaning</div><div>Password breach check</div><div>Extensions that can record the screen</div><div>Screen brightness for noah's Light</div><div>Tor for noah's tunnel</div><div>Local AI for noah's second opinions</div><div>noah's looks as Studio themes</div></div></div></div>
 </div>
-</section><section aria-labelledby="t-studio" class="page" id="p-studio"><div class="signal-eyebrow">PERSONAL WORKSPACE <span>/</span> STUDIO</div>
-<div class="ph"><div><h1 id="t-studio">Make room for your own taste.</h1><p class="sub">Style Aureon independently, or deliberately change your Windows appearance below.</p></div>
-<button class="btn" id="restore">Undo Studio changes</button></div><div class="card"><div class="hd"><h2>Your Aureon interface</h2><span class="muted">App only</span></div><div class="bd"><div class="signal-palettes"><button aria-pressed="true" class="signal-palette" data-ui-palette="signal"><div class="signal-swatches"><i style="background:#0d1012"></i><i style="background:#f1f3f2"></i><i style="background:#d9ff70"></i></div><b>Signal</b><span>Ink, crisp type, quiet lime.</span></button><button aria-pressed="false" class="signal-palette" data-ui-palette="frost"><div class="signal-swatches"><i style="background:#f5f6f2"></i><i style="background:#13201b"></i><i style="background:#344f1a"></i></div><b>Frost</b><span>A clear, considered light surface.</span></button><button aria-pressed="false" class="signal-palette" data-ui-palette="studio"><div class="signal-swatches"><i style="background:#302725"></i><i style="background:#d4a077"></i><i style="background:#eedbc8"></i></div><b>Follow Studio</b><span>Use the selected Windows look.</span></button></div><div class="btns" style="margin-top:20px"><label>Navigation <select id="ui-dock"><option value="left">Left sidebar</option><option value="right">Right sidebar</option><option value="bottom">Bottom dock</option></select></label><label>App cursor <select id="ui-cursor"><option value="system">System default</option><option value="lime">Lime outline</option><option value="precision">Precision crosshair</option></select></label><a class="btn" href="https://speed.cloudflare.com/" target="_blank" rel="noopener">External internet speed test ↗</a></div><p class="muted">Cursor styles apply inside Aureon only. The external speed test transfers data using Cloudflare; observed traffic in Overview is not a capacity test.</p><div class="signal-motion-control"><label><input id="signal-reduced" type="checkbox"/> Reduce interface motion</label><span class="muted">System reduced-motion settings are always respected.</span></div></div></div>
+</section><section aria-labelledby="t-studio" class="page" id="p-studio"><div class="signal-eyebrow">SETTINGS <span>/</span> APPEARANCE</div>
+<div class="ph"><div><h1 id="t-studio">One look, everywhere.</h1><p class="sub">Nocturne dresses this app, your desktop and the clock widget. Below, choose what aureon changes in Windows, and undo it whenever you like.</p></div>
+<button class="btn" id="restore">Undo Studio changes</button></div><div class="card"><div class="hd"><h2>Your aureon interface</h2><span class="muted">App only</span></div><div class="bd"><div class="nocturne-look"><img alt="" src="/nocturne.jpg"/><div><b>Nocturne</b><span class="muted">The pond at night: warm ivory on near-black, clear glass, Fraunces, Inter and IBM Plex Mono. It is aureon's one look, on your desktop, in this app and on the site.</span><div class="nocturne-swatches"><i style="background:#0B0A09"></i><i style="background:#E3CDB4"></i><i style="background:#C59E82"></i><i style="background:#9DB397"></i><i style="background:#D99545"></i><i style="background:#DA7660"></i></div></div></div><div class="btns" style="margin-top:20px"><label>Navigation <select id="ui-dock"><option value="left">Left sidebar</option><option value="right">Right sidebar</option><option value="bottom">Bottom dock</option></select></label><label>App cursor <select id="ui-cursor"><option value="system">System default</option><option value="ivory">Ivory outline</option><option value="precision">Precision crosshair</option></select></label><a class="btn" href="https://speed.cloudflare.com/" target="_blank" rel="noopener">External internet speed test ↗</a></div><p class="muted">Cursor styles apply inside Aureon only. The external speed test transfers data using Cloudflare; observed traffic in Overview is not a capacity test.</p><div class="signal-motion-control"><label><input id="signal-reduced" type="checkbox"/> Reduce interface motion</label><span class="muted">System reduced-motion settings are always respected.</span></div></div></div>
 <div id="looks" style="display:flex;flex-direction:column;gap:14px"></div>
 <div class="grid g3">
 <div class="card"><div class="hd"><h2>Windows</h2></div><div class="bd flush">
@@ -529,7 +738,7 @@ body.ap-danger .signal-orbit{--accent:var(--danger)}
 <div class="card"><div class="hd"><h2>App logo</h2></div><div class="bd"><div style="display:flex;gap:14px;align-items:center"><img alt="" id="logoimg" src="/icon.png?r=1" style="width:56px;height:56px;border-radius:14px"/>
 <div style="flex:1"><p class="muted" style="margin:0">Make any picture the app's icon — title bar, taskbar, notifications and the phone home-screen icon. It's cropped to the brightest part and rounded.</p></div></div>
 <div class="btns" style="margin-top:12px"><button class="btn primary" id="logogo">Choose a picture</button><button class="btn" id="logoreset">Back to default</button></div><div class="muted" id="logores" style="margin-top:8px"></div></div></div>
-</section><section aria-labelledby="t-settings" class="page" id="p-settings"><div class="signal-eyebrow">PERSONAL WORKSPACE <span>/</span> SETTINGS</div>
+</section><section aria-labelledby="t-settings" class="page" id="p-settings"><div class="signal-eyebrow">SETTINGS <span>/</span> PROTECTION</div>
 <div class="ph"><div><h1 id="t-settings">Quietly configurable.</h1><p class="sub">Local protection settings, threat-feed dependencies and diagnostics. Sensitive changes may require administrator approval.</p></div></div>
 <div class="card"><div class="hd"><h2>Threat feeds</h2></div><div class="bd">
 <p class="muted" style="margin:0 0 10px">abuse.ch retired its public lists. MalwareBazaar, URLhaus and ThreatFox now need a free Auth-Key: sign in at <a class="ext" href="https://auth.abuse.ch/" rel="noopener" target="_blank">auth.abuse.ch</a>, open Optional, copy the Auth-Key and paste it here. Feodo works without one.</p>
@@ -549,6 +758,7 @@ const fmtAgo=t=>{if(!t)return"";const s=Date.now()/1000-t;return s<60?"just now"
 const fmtTime=t=>new Date(t*1000).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"});
 const dayOf=t=>{const d=new Date(t*1000),n=new Date();const k=d.toDateString();if(k===n.toDateString())return"Today";const y=new Date(n);y.setDate(n.getDate()-1);if(k===y.toDateString())return"Yesterday";return d.toLocaleDateString([], {weekday:"short",month:"short",day:"numeric",year:d.getFullYear()===n.getFullYear()?undefined:"numeric"})};
 const I={
+ privacy:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
  overview:'<path d="M3 12 12 4l9 8"/><path d="M5 10v10h14V10"/>',activity:'<path d="M3 12h4l3-8 4 16 3-8h4"/>',scan:'<circle cx="11" cy="11" r="6"/><path d="m20 20-4.3-4.3"/>',
  vault:'<rect x="4" y="5" width="16" height="15" rx="2"/><circle cx="12" cy="12.5" r="2.5"/>',radar:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><path d="M12 12l6-6"/>',
  devices:'<rect x="3" y="5" width="13" height="10" rx="1.5"/><path d="M7 19h5M9.5 15v4"/><rect x="17" y="9" width="4" height="10" rx="1"/>',leaks:'<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',
@@ -570,17 +780,41 @@ const I={
  drive:'<rect x="4" y="8" width="16" height="8" rx="2"/><path d="M8 12h.01"/>',key:'<path d="M3 12h11M7 12v3M10 12v2"/><circle cx="17" cy="12" r="4"/>',x:'<path d="M6 6l12 12M18 6 6 18"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>'};
 const svg=(n)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]||I.info}</svg>`;
 
-const NAV=[["Workspace",[["overview","Overview"]]],["Protection",[["activity","Activity"],["scan","Scan and clean"],["passwords","Passwords"],["controls","Controls"],["vault","Quarantine"]]],
-  ["Discover",[["radar","Radar"],["hardware","Hardware"],["devices","Devices"],["netpower","Network & power"],["leaks","Leaks"],["phones","Phones"],["browsers","Browsers"]]],["Personalize",[["studio","Studio"]]]];
-$("#nav").innerHTML='<div class="brand"><img src="/icon.png" alt="Aureon logo"><div>aureon<small>DEFENDER</small></div></div><label class="nav-search"><span class="muted">Find a page</span><input id="nav-search" type="search" placeholder="Search navigation…" aria-label="Search navigation"></label><div id="nav-search-empty" hidden>No matching pages</div>'+NAV.map(([g,items])=>`<div class="navlabel">${g}</div>`+items.map(([k,l])=>`<button data-go="${k}" ${k==="overview"?'aria-current="page"':""}>${svg(k)}<span>${l}</span><span class="count" id="c-${k}"></span></button>`).join("")).join("")
-  +`<div class="spacer"></div><button data-go="settings">${svg("settings")}<span>Settings</span></button><div class="navfoot"><strong>Local workspace</strong><br>Signal interface · <span id="signal-version"></span></div>`;
-$('#nav-search').addEventListener('input',e=>{const q=e.target.value.trim().toLowerCase();let found=0;$$('#nav button[data-go]').forEach(b=>{b.hidden=!b.textContent.toLowerCase().includes(q);if(!b.hidden)found++;});$$('#nav .navlabel').forEach(l=>{let n=l.nextElementSibling,visible=false;while(n&&n.matches('button[data-go]')){visible ||= !n.hidden;n=n.nextElementSibling;}l.hidden=!visible;});$('#nav-search-empty').hidden=found>0;});
-$('#nav-search').addEventListener('keydown',e=>{if(e.key==='Enter'){const b=$$('#nav button[data-go]').find(b=>!b.hidden);if(b){go(b.dataset.go);b.focus();}}if(e.key==='Escape'){e.target.value='';e.target.dispatchEvent(new Event('input'));}});
+/* Five tabs and Settings. Each tab's sub-tabs are the existing pages, so every page, link (#scan, data-go) and badge
+   keeps working; the sidebar only shows the tab a page belongs to. */
+const TABS=[["home","Home","overview",[["overview","Overview"],["scan","Scan and clean"]]],
+  ["activity","Activity","activity",[["activity","Timeline"],["vault","Quarantine"]]],
+  ["privacy","Privacy","controls",[["controls","Controls"],["radar","Radar"],["leaks","Leaks"],["browsers","Browsers"]]],
+  ["devices","Devices","devices",[["hardware","This PC"],["devices","Plugged in"],["phones","Phones"],["netpower","Network & power"]]],
+  ["vault","Vault","passwords",[["passwords","Passwords"]]],
+  ["settings","Settings","settings",[["settings","Protection"],["studio","Appearance"]]]];
+const NAV=TABS.map(([t,l,_,subs])=>[l,subs]);                       // page names for the breadcrumb and search
+const TAB_OF=Object.fromEntries(TABS.flatMap(([t,,,subs])=>subs.map(([k])=>[k,t])));
+const TAB_ICON={home:"overview",activity:"activity",privacy:"privacy",devices:"devices",vault:"passwords",settings:"settings"};
+const tabBtn=([t,l,first])=>`<button data-go="${first}" data-tab="${t}" ${t==="home"?'aria-current="page"':""}>${svg(TAB_ICON[t])}<span>${l}</span><span class="count" id="tc-${t}"></span></button>`;
+$("#nav").innerHTML='<div class="brand"><img src="/icon.png" alt="Aureon logo"><div>aureon<small>defender</small></div></div><label class="nav-search"><span class="muted">Search</span><input id="nav-search" type="search" placeholder="Pages and settings…" aria-label="Search pages"></label><div id="nav-search-empty" hidden>No matching pages</div>'
+  +TABS.filter(x=>x[0]!=="settings").map(tabBtn).join("")
+  +`<div class="spacer"></div>${tabBtn(TABS[5])}<div class="navfoot"><strong>Local workspace</strong><br>Nocturne interface · <span id="signal-version"></span></div>`;
+$("#main").insertAdjacentHTML("afterbegin",'<div id="subnav" role="tablist" aria-label="In this section">'+TABS.map(([t,,,subs])=>subs.length<2?"":subs.map(([k,l])=>`<button role="tab" data-go="${k}" data-subof="${t}" hidden>${l}<span class="count" id="c-${k}"></span></button>`).join("")).join("")+'</div>');
+// pages with no sub-tab still own a badge element, so renderers can always write to #c-<page>
+TABS.forEach(([t,,,subs])=>subs.forEach(([k])=>{if(!$("#c-"+k))$("#subnav").insertAdjacentHTML("beforeend",`<span class="count" id="c-${k}" hidden></span>`)}));
+function syncTabCounts(){TABS.forEach(([t,,,subs])=>{let n=0,alert=false;subs.forEach(([k])=>{const c=$("#c-"+k);const v=parseInt(c?.textContent||"",10);if(v>0){n+=v;alert ||= c.classList.contains("alert")}});
+  const b=$("#tc-"+t);if(b){b.textContent=n||"";b.className="count"+(n?(alert?" alert":" has"):"")}})}
+new MutationObserver(syncTabCounts).observe($("#subnav"),{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["class"]});
+const pageLabel=k=>NAV.flatMap(x=>x[1]).find(x=>x[0]===k)?.[1]||k;
+$('#nav-search').addEventListener('input',e=>{const q=e.target.value.trim().toLowerCase();let found=0;
+  $$('#nav button[data-tab]').forEach(b=>{const tab=TABS.find(x=>x[0]===b.dataset.tab);const hit=!q||(tab[1]+" "+tab[3].map(x=>x[1]+" "+x[0]).join(" ")).toLowerCase().includes(q);b.hidden=!hit;if(hit)found++;
+    const sub=q&&tab[3].find(x=>(x[1]+" "+x[0]).toLowerCase().includes(q));b.dataset.go=sub?sub[0]:tab[2]});
+  $('#nav-search-empty').hidden=found>0;});
+$('#nav-search').addEventListener('keydown',e=>{if(e.key==='Enter'){const b=$$('#nav button[data-tab]').find(b=>!b.hidden);if(b){go(b.dataset.go);b.focus();}}if(e.key==='Escape'){e.target.value='';e.target.dispatchEvent(new Event('input'));}});
 function go(k){
   if(!$("#p-"+k))return;
-  document.body.dataset.page=k;
-  $("#crumbtitle").textContent=k==="settings"?"Settings":NAV.flatMap(x=>x[1]).find(x=>x[0]===k)?.[1]||k;
-  $$("nav button").forEach(b=>{if(b.dataset.go===k)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
+  const t=TAB_OF[k]||"home",tab=TABS.find(x=>x[0]===t);
+  document.body.dataset.page=k;document.body.dataset.tab=t;
+  $("#crumbtitle").textContent=tab[3].length>1?tab[1]+" · "+pageLabel(k):tab[1];
+  $$("#nav button[data-tab]").forEach(b=>{if(b.dataset.tab===t)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
+  $$("#subnav button").forEach(b=>{b.hidden=b.dataset.subof!==t;b.setAttribute("aria-selected",String(b.dataset.go===k))});
+  $("#subnav").hidden=tab[3].length<2;
   $$(".page").forEach(p=>p.classList.toggle("on",p.id==="p-"+k));$("#main").scrollTop=0;history.replaceState(null,"","#"+k)}
 
 let activeWrites=0;
@@ -598,26 +832,20 @@ async function post(path,body,ok){try{const r=await api(path,body||{});toast(r.m
 
 /* ---------- theme from the selected look ---------- */
 const UIPREF_KEY="aureon.signal.interface.v1";
-let uiPrefs={palette:"signal",reduced:false,dock:"left",cursor:"system"};try{uiPrefs={...uiPrefs,...JSON.parse(localStorage.getItem(UIPREF_KEY)||"{}")};}catch(_){}
+let uiPrefs={palette:"nocturne",reduced:false,dock:"left",cursor:"system"};try{uiPrefs={...uiPrefs,...JSON.parse(localStorage.getItem(UIPREF_KEY)||"{}"),palette:"nocturne"};}catch(_){}
 let uiSaving=false;
 async function saveUi(){try{localStorage.setItem(UIPREF_KEY,JSON.stringify(uiPrefs));}catch(_){}applyTheme(S?.theme);
   if(S?.readonly)return;uiSaving=true;try{const r=await api("/api/interface",uiPrefs);if(S)S.ui_appearance=r.ui_appearance||{...uiPrefs};}catch(e){toast("Saved for this browser only",e.message,"medium");}finally{uiSaving=false;}
 }
-function applyTheme(t){const frost=uiPrefs.palette==="frost",studio=uiPrefs.palette==="studio"&&t?.palette;
-  const palette=studio?t.palette:frost?["#f5f6f2","#ffffff","#344f1a","#13201b"]:["#0d1012","#14191c","#d9ff70","#f1f3f2"];
-  const [bg,surface,accent,text]=palette,light=studio?t.mode==="light":frost,r=document.documentElement.style;
-  const tokens={"--bg":bg,"--raise":bg,"--surface":surface,"--accent":accent,"--text":text,"--fg":text,
-    "--muted":studio?`color-mix(in srgb, ${text} 65%, ${bg})`:light?"#62716b":"#9da8ad",
-    "--faint":light?"#6e7e75":"#7d8b91","--line":light?"#d6ded7":"#293136","--line-strong":light?"#b8c7bc":"#3d4a50",
-    "--tint":light?"#e9eee5":"#1b2226","--tint2":light?"#dfe7db":"#222c31","--hover":light?"#e9eee5":"#1b2226","--sel":light?"#e3ebdc":"#1b2226",
-    "--on-accent":light?"#ffffff":"#17210b","--ok":light?"#227858":"#78dcb3","--warn":light?"#926d1b":"#f5c879","--danger":light?"#ab4543":"#ff9f9d"};
-  Object.entries(tokens).forEach(([k,v])=>r.setProperty(k,v));document.documentElement.style.colorScheme=light?"light":"dark";
-  document.body.dataset.dock=uiPrefs.dock||"left";document.body.dataset.cursor=uiPrefs.cursor||"system";if($("#ui-dock"))$("#ui-dock").value=uiPrefs.dock||"left";if($("#ui-cursor"))$("#ui-cursor").value=uiPrefs.cursor||"system";document.body.dataset.reduced=String(uiPrefs.reduced);$("#tcolor").content=bg;
-  $$("[data-ui-palette]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.uiPalette===uiPrefs.palette)));
+function applyTheme(t){   // aureon has one look, Nocturne; the colours live in the nocturne-design stylesheet
+  const r=document.documentElement.style;["--bg","--raise","--surface","--accent","--text","--fg","--muted","--faint","--line","--line-strong","--tint","--tint2","--hover","--sel","--on-accent","--ok","--warn","--danger"].forEach(k=>r.removeProperty(k));
+  document.documentElement.style.colorScheme="dark";if(uiPrefs.cursor==="lime")uiPrefs.cursor="ivory";
+  document.body.dataset.dock=uiPrefs.dock||"left";document.body.dataset.cursor=uiPrefs.cursor||"system";if($("#ui-dock"))$("#ui-dock").value=uiPrefs.dock||"left";if($("#ui-cursor"))$("#ui-cursor").value=uiPrefs.cursor||"system";document.body.dataset.reduced=String(uiPrefs.reduced);$("#tcolor").content="#0B0A09";
   const motion=$("#signal-reduced");if(motion)motion.checked=uiPrefs.reduced;
 }
 applyTheme(null);
-document.addEventListener("click",e=>{const palette=e.target.closest("[data-ui-palette]");if(palette){uiPrefs.palette=palette.dataset.uiPalette;saveUi();toast("Interface updated","This choice affects Aureon only.");}});
+document.addEventListener("pointerdown",e=>{const b=e.target.closest(".btn,#nav button,#subnav button");if(!b||uiPrefs.reduced)return;const r=b.getBoundingClientRect();
+  b.style.setProperty("--rx",(e.clientX-r.left)+"px");b.style.setProperty("--ry",(e.clientY-r.top)+"px");b.classList.remove("rippling");void b.offsetWidth;b.classList.add("rippling");setTimeout(()=>b.classList.remove("rippling"),600)});
 $('#ui-dock').onchange=e=>{uiPrefs.dock=e.target.value;saveUi();};$('#ui-cursor').onchange=e=>{uiPrefs.cursor=e.target.value;saveUi();};
 $("#signal-reduced").onchange=e=>{uiPrefs.reduced=e.target.checked;saveUi();};
 /* ---------- overview ---------- */
@@ -811,6 +1039,7 @@ function renderAutopilot(){const e=S.engine||{},st=S.settings||{},hw=e.hardware_
   const on=alive&&st.auto_quarantine!==false;const tier={lite:"light",standard:"balanced",performance:"full"}[hw.tier]||"measuring";
   const cap=Math.max(.06,Math.min(1.5,+hw.capacity||0));const pct=Math.round(cap/1.5*100);
   const ram=hw.ram_gb?`${hw.ram_gb} GB`:"";const cpus=hw.cpus?`${hw.cpus} threads`:"";
+  document.body.classList.toggle("nt-still",!alive);   // the pond on Home goes still while the engine is off
   document.body.classList.toggle("ap-danger",(S.events||[]).some(x=>x.severity==="high"&&!x.blocked&&x.t>Date.now()/1000-86400));
   $("#autopilot").innerHTML=`<div><div class="k"><span class="live ${on?"":"off"}"></span>autopilot</div><div class="v">${on?"on, silent":"waiting"}</div><div class="h">${on?"finds it, removes it, tells you why. nothing to approve.":"starts with the protection engine."}</div></div>
   <div><div class="k">removed automatically</div><div class="v">${(c.quarantined??0).toLocaleString()}</div><div class="h">since start · vault copies delete after ${st.trash_days??30} days</div></div>
@@ -946,7 +1175,7 @@ function renderNetPower(){const N=S.netpower;const box=$("#netpower");if(!box)re
 function notifyNew(){const fresh=S.events.filter(x=>!seenEv.has(x.id));fresh.forEach(x=>seenEv.add(x.id));if(firstLoad)return;
   fresh.filter(x=>x.severity==="high"||x.severity==="medium").slice(0,3).forEach(x=>toast(x.title,x.detail||"",x.severity,x.severity==="high"?9000:6000))}
 function safe(f){try{f()}catch(err){console.error((f.name||"render")+": "+err.message)}}
-function renderCore(){if(S.ui_appearance&&!uiSaving&&["signal","frost","studio"].includes(S.ui_appearance.palette)&&typeof S.ui_appearance.reduced==="boolean")uiPrefs={...S.ui_appearance};safe(()=>applyTheme(S.theme));safe(notifyNew);safe(renderMachine);safe(renderScanJob);safe(renderOverview);safe(renderHarden);safe(renderHardware);safe(renderFeeds);safe(renderCalendar);safe(renderVault2);safe(renderControls);safe(renderCatalog);safe(renderSentry);safe(renderAssets);safe(renderNetPower);
+function renderCore(){if(S.ui_appearance&&!uiSaving&&typeof S.ui_appearance.reduced==="boolean")uiPrefs={...S.ui_appearance,palette:"nocturne"};safe(()=>applyTheme(S.theme));safe(notifyNew);safe(renderMachine);safe(renderScanJob);safe(renderOverview);safe(renderHarden);safe(renderHardware);safe(renderFeeds);safe(renderCalendar);safe(renderVault2);safe(renderControls);safe(renderCatalog);safe(renderSentry);safe(renderAssets);safe(renderNetPower);
   const ac=$("#autoclean");if(ac&&document.activeElement!==ac)ac.checked=!!S.settings.auto_clean_downloads;const acm=$("#autocleanmode");if(acm&&document.activeElement!==acm)acm.value=S.settings.auto_clean_mode||"copy";safe(renderActivity);safe(renderVault);safe(renderRadar);safe(renderDevices);safe(renderLeaks);safe(renderPhones);safe(renderBrowsers);safe(renderStudio);renderSettings()}
 function render(){
   const active=document.activeElement;const fields=$$("input[id]").filter(i=>["text","password","search"].includes(i.type)).map(i=>({id:i.id,value:i.value,focused:i===active,start:i.selectionStart,end:i.selectionEnd}));

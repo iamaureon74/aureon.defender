@@ -29,6 +29,7 @@ from .winmap import WINMAP
 
 HERE = Path(__file__).resolve().parent
 NOWIN = 0x08000000
+UI_FONTS = {f"/fonts/{n}.woff2": f"{n}.woff2" for n in ("fraunces", "inter", "plex-mono")}   # fixed list: no path from the request reaches the disk
 
 
 PICK_PS = r"""
@@ -263,14 +264,14 @@ class Api:
             try:
                 val = {"wifi": wifi_shield.status(), "powerline": powerline.audit()}
                 from aureon.security_node import load_report as load_node_report
-                node_report = core.data_dir() / "security-node.json"
+                node_report = data_dir() / "security-node.json"
                 if node_report.exists():
                     try:
                         val["security_node"] = load_node_report(node_report)
                     except (ValueError, OSError, KeyError, TypeError) as ex:
                         val["security_node"] = {"error": str(ex)}
                 from aureon.infrastructure import load_report
-                inventory = core.data_dir() / "infrastructure.json"
+                inventory = data_dir() / "infrastructure.json"
                 if inventory.exists():
                     try:
                         val["infrastructure"] = load_report(inventory, inventory.with_name("infrastructure-telemetry.jsonl"))
@@ -437,7 +438,7 @@ class Api:
         if self.readonly and path not in LAN_ALLOWED:
             return 403, {"error": "The phone link is view-only. Change this on the laptop."}
         if path == "/api/interface":
-            if not isinstance(body,dict) or not {"palette","reduced"}.issubset(body) or not set(body).issubset({"palette","reduced","dock","cursor"}) or body.get("palette") not in ("signal","frost","studio") or type(body.get("reduced")) is not bool or body.get("dock","left") not in ("left","right","bottom") or body.get("cursor","system") not in ("system","lime","precision"):
+            if not isinstance(body,dict) or not {"palette","reduced"}.issubset(body) or not set(body).issubset({"palette","reduced","dock","cursor"}) or body.get("palette") not in ("nocturne","signal","frost","studio") or type(body.get("reduced")) is not bool or body.get("dock","left") not in ("left","right","bottom") or body.get("cursor","system") not in ("system","ivory","lime","precision"):
                 return 400, {"error":"Choose supported app appearance options."}
             value={"palette":body["palette"],"reduced":body["reduced"],**{k:body[k] for k in ("dock","cursor") if k in body}}
             atomic_write(user_dir() / "interface.json",json.dumps(value))
@@ -863,6 +864,10 @@ def make_handler(api, token, port_ref, extra_hosts=()):
                 return self._send(200, buf.getvalue(), "image/jpeg")
             if u.path == "/icon.png":                       # public asset: <img> can't send the token header
                 return self._send(200, (HERE / "ui" / "icon.png").read_bytes(), "image/png")
+            if u.path in UI_FONTS:                          # public: @font-face can't send the token header
+                return self._send(200, (HERE / "ui" / "fonts" / UI_FONTS[u.path]).read_bytes(), "font/woff2")
+            if u.path == "/nocturne.jpg":                   # the shipped pond, behind the whole app
+                return self._send(200, (HERE / "assets" / "nocturne.jpg").read_bytes(), "image/jpeg")
             if u.path == "/":
                 if q.get("t", [""])[0] != token:
                     return self._send(403, {"error": "missing token"})
