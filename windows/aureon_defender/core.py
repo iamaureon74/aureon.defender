@@ -85,6 +85,8 @@ DEFAULTS = {
     "clipboard_clear_seconds": 60,
     "leak_audit": True,
     "abusech_key": "",                  # free Auth-Key from https://auth.abuse.ch/ (MalwareBazaar, URLhaus, ThreatFox)
+    "node_report_url": "",              # the Aureon Node's report on this network, e.g. http://192.168.1.20:8765/report.json
+    "node_key": "",                     # optional key shared with the Node: its reports must then be signed with it
     "scan_removable": True,
     "auto_clean_downloads": True,       # strip metadata, hidden branches and content credentials from new media (downloads, pictures, desktop, videos, music)
     "auto_clean_mode": "replace",       # "replace": clean the file itself, original kept privately for clean_backup_days; "copy": add name.clean.ext
@@ -105,7 +107,14 @@ RANGES = {"wipe_device_traces_days": (0, 3650), "trash_days": (0, 3650), "clean_
           "bt_limit": (0, 64), "memory_cap_percent": (1, 60), "memory_max_gb": (1, 4096)}
 
 
+SECRET_KEYS = ("abusech_key", "node_key")      # never sent to the dashboard or the phone link, only "set" or ""
+
+
 def _valid(k, v):
+    if k == "node_report_url":
+        return v == "" or (len(v) < 300 and v.startswith(("http://", "https://")))
+    if k in ("abusech_key", "node_key"):
+        return len(v) < 300
     if k in CHOICES:
         return v in CHOICES[k]
     if k in RANGES:
@@ -135,7 +144,9 @@ class Settings:
             for k, v in changes.items():
                 if k in DEFAULTS and type(v) is type(DEFAULTS[k]) and _valid(k, v):
                     cur[k] = v
-            self.path.write_text(json.dumps(cur, indent=1), encoding="utf-8")
+            # a reader never sees half a file (and silently falls back to defaults)
+            if not atomic_write(self.path, json.dumps(cur, indent=1)):
+                raise OSError("the settings file is busy; nothing was changed, try again")
             return cur
 
 
@@ -222,9 +233,13 @@ SEV = {"info": 0, "low": 1, "medium": 2, "high": 3}
 class Journal:
     """Append-only JSONL event log, rotated at 5 MB."""
 
+    _locks = {}                      # one lock per file: the engine and the window in one process share the journal
+    _locks_guard = threading.Lock()
+
     def __init__(self, path: Path = None):
         self.path = path or (data_dir() / "events.jsonl")
-        self._lock = threading.Lock()
+        with Journal._locks_guard:
+            self._lock = Journal._locks.setdefault(os.path.abspath(self.path), threading.Lock())
         self.listeners = []
 
     def add(self, severity, kind, title, detail="", **extra):

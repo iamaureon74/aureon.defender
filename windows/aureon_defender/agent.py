@@ -7,6 +7,8 @@ Dashboard security: bound to 127.0.0.1 only, random per-run token required on ev
 Host header pinned (stops DNS-rebinding), JSON-only POSTs (stops cross-site form posts).
 """
 import ctypes
+import hashlib
+import hmac
 import json
 import re
 import os
@@ -20,7 +22,7 @@ import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from .core import VERSION, Journal, Settings, atomic_write, data_dir, user_dir
+from .core import SECRET_KEYS, VERSION, Journal, Settings, atomic_write, data_dir, log, user_dir
 from aureon.capability_plan import plan as capability_plan
 from .integrations import availability
 from .quarantine import Vault
@@ -162,6 +164,31 @@ def run_elevated(args):
     params = subprocess.list2cmdline(cmd[1:])
     r = ctypes.windll.shell32.ShellExecuteW(None, "runas", cmd[0], params, str(HERE.parent), 0)
     return r > 32
+
+
+def masked(settings):
+    """Stored keys are never sent to the dashboard or the phone link: only whether one is set."""
+    return {k: ("set" if v else "") if k in SECRET_KEYS else v for k, v in settings.items()}
+
+
+def open_wifi():
+    """True when this PC is on a Wi-Fi network without a password, where the phone link would be readable by anyone."""
+    if os.name != "nt":
+        return False
+    try:
+        from .wifi_shield import interface
+        now = interface()
+    except Exception:
+        return False
+    return bool(now.get("ssid")) and (now.get("auth") or "").strip().lower() in ("open", "none", "")
+
+
+def start_phone_link():
+    if open_wifi():
+        return None, "this wi-fi has no password, so anyone on it could read the phone link. it stays off here."
+    ro = Api(readonly=True)
+    ro.lan = serve_lan(ro)
+    return ro.lan, None
 
 
 def engine_alive(stale=30):
@@ -324,7 +351,7 @@ class Api:
                 "ui_appearance": load_json(user_dir() / "interface.json"),
                 "quarantine": self.vault.list(), "studio": self.studio.current(), "presets": {k: {"mode": v["mode"], "accent": v["accent"], "palette": v["palette"], "font": v["widget"]["font"],
                 "group": next((g for g, names in PRESET_GROUPS.items() if k in names), "")} for k, v in PRESETS.items()},
-                "widget": self.widget_cfg(), "memory": self.memory_state(), "settings": {**self.settings.load(), "auto_clean_downloads": self.cleanup_enabled(), "auto_clean_mode": self.cleanup_mode()}, "winmap": caps}
+                "widget": self.widget_cfg(), "memory": self.memory_state(), "settings": {**masked(self.settings.load()), "auto_clean_downloads": self.cleanup_enabled(), "auto_clean_mode": self.cleanup_mode()}, "winmap": caps}
 
     def memory_state(self):
         k = getattr(self, "keeper", None)
@@ -530,6 +557,15 @@ class Api:
                 val = {"score": None, "items": [], "error": str(ex)}
             Api._harden_cache = (time.time(), val)
         return val
+
+    def elevated_settings(self, change, message):
+        """Settings live with the SYSTEM engine. The request goes through the admin prompt with its hash, so the
+        file can't be swapped between the prompt and the moment it is read."""
+        tmp = user_dir() / "pending_settings.json"
+        raw = json.dumps(change)
+        tmp.write_text(raw, encoding="utf-8")
+        ok = self.elevate(["settings", "--apply", str(tmp), "--sha256", hashlib.sha256(raw.encode("utf-8")).hexdigest()])
+        return (200 if ok else 403), {"ok": ok, "message": message}
 
     def lan_info(self):
         prefs = load_json(user_dir() / "agent_prefs.json", {}) or {}
@@ -828,10 +864,23 @@ class Api:
                 inbox({"type": "update_feeds"})
                 return 200, {"ok": True, "message": "Key saved. Feeds are refreshing now."}
             except PermissionError:
-                tmp = user_dir() / "pending_settings.json"
-                tmp.write_text(json.dumps({"abusech_key": key}), encoding="utf-8")
-                ok = self.elevate(["settings", "--apply", str(tmp)])
-                return (200 if ok else 403), {"ok": ok, "message": "Approve the administrator prompt to save the key."}
+                return self.elevated_settings({"abusech_key": key}, "Approve the administrator prompt to save the key.")
+        if path == "/api/node":
+            url = str(body.get("url", "")).strip()
+            key = str(body.get("key", "")).strip()
+            if url:
+                from aureon.security_node import lan_only
+                try:
+                    lan_only(url)
+                except ValueError as ex:
+                    return 400, {"error": str(ex)}
+            change = {"node_report_url": url, **({"node_key": key} if key or not url else {})}
+            try:
+                self.settings.save(change)
+                inbox({"type": "reload"})
+                return 200, {"ok": True, "message": ("Linked. The node's report arrives within a minute." if url else "Node link removed.")}
+            except PermissionError:
+                return self.elevated_settings(change, "Approve the administrator prompt to link the node.")
         if path == "/api/theme":
             if body.get("name") not in PRESETS:
                 return 400, {"error": "unknown theme"}
@@ -867,16 +916,21 @@ class Api:
             prefs["phone_link"] = bool(body.get("enabled"))
             (user_dir() / "agent_prefs.json").write_text(json.dumps(prefs), encoding="utf-8")
             if prefs["phone_link"] and not self.lan:
-                ro = Api(readonly=True)
-                self.lan = ro.lan = serve_lan(ro)
+                self.lan, why = start_phone_link()
+                if why:
+                    return 409, {"ok": False, "error": why, **self.lan_info()}
             elif not prefs["phone_link"] and self.lan:
                 self.lan["server"].shutdown()
                 self.lan = None
             return 200, {"ok": True, "message": "Phone link " + ("on" if prefs["phone_link"] else "off"), **self.lan_info()}
         if path == "/api/scan":
-            p = Path(body.get("path", "")).expanduser()
-            if not p.exists():
-                return 400, {"error": f"{p} does not exist"}
+            if self.readonly:                   # the phone link can start a scan of Downloads, never name a path
+                p = Path.home() / "Downloads"
+            else:
+                p = Path(str(body.get("path", ""))).expanduser()
+            named = self.readonly or str(body.get("path", "")).strip()
+            if not named or not p.exists():
+                return 400, {"error": "choose a folder that exists on this pc"}
             alive, _ = engine_alive()
             if alive:
                 inbox({"type": "scan", "path": str(p)})
@@ -893,10 +947,7 @@ class Api:
                 inbox({"type": "reload"})
                 return 200, {"ok": True, "settings": cur}
             except PermissionError:
-                tmp = user_dir() / "pending_settings.json"
-                tmp.write_text(json.dumps(body), encoding="utf-8")
-                ok = self.elevate(["settings", "--apply", str(tmp)])
-                return (200 if ok else 403), {"ok": ok, "message": "Protection settings need administrator approval."}
+                return self.elevated_settings(body, "Protection settings need administrator approval.")
         if path in ("/api/quarantine/restore", "/api/quarantine/delete"):
             qid = body.get("id", "")
             if not qid.isalnum():
@@ -966,7 +1017,7 @@ def make_handler(api, token, port_ref, extra_hosts=()):
                 return self._send(403, {"error": "bad host"})
             u = urllib.parse.urlparse(self.path)
             q = urllib.parse.parse_qs(u.query)
-            if u.path == "/api/current-wallpaper" and q.get("t", [""])[0] == token:   # <img> carries the token in the URL
+            if u.path == "/api/current-wallpaper" and hmac.compare_digest(q.get("t", [""])[0], token):   # <img> carries the token in the URL
                 from io import BytesIO
                 from PIL import Image
                 from .studio import current_wallpaper
@@ -986,11 +1037,11 @@ def make_handler(api, token, port_ref, extra_hosts=()):
             if u.path == "/nocturne.jpg":                   # the shipped pond, behind the whole app
                 return self._send(200, (HERE / "assets" / "nocturne.jpg").read_bytes(), "image/jpeg")
             if u.path == "/":
-                if q.get("t", [""])[0] != token:
+                if not hmac.compare_digest(q.get("t", [""])[0], token):
                     return self._send(403, {"error": "missing token"})
                 html = (HERE / "ui" / "index.html").read_bytes().replace(b"__TOKEN__", token.encode())
                 return self._send(200, html, "text/html; charset=utf-8")
-            if self.headers.get("X-Aureon-Token") != token:
+            if not hmac.compare_digest(self.headers.get("X-Aureon-Token") or "", token):
                 return self._send(403, {"error": "bad token"})
             if u.path == "/api/state":
                 return self._send(200, api.state())
@@ -1024,7 +1075,7 @@ def make_handler(api, token, port_ref, extra_hosts=()):
                 return self._send(408, {"error": "body timeout"})
             if len(raw) != n:
                 return self._send(400, {"error": "incomplete body"})
-            if not self._ok_host() or self.headers.get("X-Aureon-Token") != token \
+            if not self._ok_host() or not hmac.compare_digest(self.headers.get("X-Aureon-Token") or "", token) \
                     or self.headers.get("Content-Type", "").split(";", 1)[0].strip().lower() != "application/json":
                 return self._send(403, {"error": "forbidden"})
             try:
@@ -1036,7 +1087,9 @@ def make_handler(api, token, port_ref, extra_hosts=()):
             try:
                 code, out = api.post(urllib.parse.urlparse(self.path).path, body)
             except Exception as e:
-                code, out = 500, {"error": f"{e.__class__.__name__}: {e}"}
+                log(f"api {self.path.split('?')[0]} failed: {e.__class__.__name__}: {e}")
+                code, out = 500, {"error": "that didn't work. the details are in aureon.log; try again, or restart aureon if it keeps happening."
+                                  if api.readonly else f"{e.__class__.__name__}: {str(e)[:200]}"}
             self._send(code, out)
     return H
 
@@ -1208,8 +1261,9 @@ def run_agent(with_widget=True, open_ui=False, portable=False, engine_thread=Non
     threading.Thread(target=phone_watch, args=(api,), daemon=True).start()
     threading.Thread(target=memory_watch, args=(api,), name="aureon-memory", daemon=True).start()
     if api.lan_info()["enabled"]:
-        ro = Api(readonly=True)
-        api.lan = ro.lan = serve_lan(ro)
+        api.lan, why = start_phone_link()
+        if why:
+            api.uj.add("low", "phone", "the phone link stayed off", why)
     if open_ui:
         open_dashboard(info)
     from .widget import main as widget_main

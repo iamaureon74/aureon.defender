@@ -49,7 +49,7 @@ def main(argv=None):
     sub.add_parser("update")
     st = sub.add_parser("studio"); st.add_argument("action", choices=["list", "preset", "restore"]); st.add_argument("name", nargs="?")
     q = sub.add_parser("quarantine"); q.add_argument("action", choices=["list", "restore", "delete"]); q.add_argument("id", nargs="?")
-    se = sub.add_parser("settings"); se.add_argument("--apply")
+    se = sub.add_parser("settings"); se.add_argument("--apply"); se.add_argument("--sha256")
     lk = sub.add_parser("leaks"); lk.add_argument("action", choices=["list", "fix"]); lk.add_argument("id", nargs="?")
     dv = sub.add_parser("devices"); dv.add_argument("action", choices=["list", "sweep", "clear"])
     sub.add_parser("native-host")
@@ -242,9 +242,18 @@ def main(argv=None):
         print(f"{len(snap['devices'])} devices known, {len(snap['present'])} connected now")
         return 0
     if cmd == "settings" and args.apply:
-        from .core import Settings
-        Settings().save(json.loads(Path(args.apply).read_text(encoding="utf-8")))
+        import hashlib
+        import hmac
+        from .agent import inbox
+        from .core import Settings, log
+        raw = Path(args.apply).read_bytes()
         Path(args.apply).unlink(missing_ok=True)
+        # the request file sits in the user's folder: apply it only if it is exactly what the dashboard asked for
+        if not args.sha256 or not hmac.compare_digest(hashlib.sha256(raw).hexdigest(), args.sha256):
+            log("settings --apply refused: the request file changed after the admin prompt")
+            return 2
+        Settings().save(json.loads(raw.decode("utf-8")))
+        inbox({"type": "reload"})            # the engine picks the change up now, not at its next restart
         return 0
     ap.print_help()
     return 2

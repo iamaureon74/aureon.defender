@@ -43,6 +43,26 @@ Serial hashing is pseudonymization, not strong anonymization or device attestati
 Expected device swaps and port moves can produce differences; a difference does
 not identify an attacker. No commands block USB, install packages or change a firewall.
 
+### Automatic link (recommended)
+
+The Node serves its report read-only and the PC fetches it every minute. Nothing listens on the PC.
+
+```sh
+sudo install -d -m 700 /etc/aureon
+openssl rand -hex 32 | sudo tee /etc/aureon/node.key >/dev/null && sudo chmod 600 /etc/aureon/node.key
+sudo cp deploy/node/aureon-node-report.service /etc/systemd/system/
+sudo systemctl enable --now aureon-node-report
+```
+
+On the PC, open Devices > Network & power > Pi security sensor, paste
+`http://<pi address>:8765/report.json` and the same key. The engine fetches the report only from private
+or loopback addresses, never through a proxy, refuses redirects and reports over 1 MB, and, with a key, refuses
+any report whose HMAC-SHA256 signature does not match. Fetched reports say so in their provenance; a signature
+shows the report came from a holder of the key, not that the Pi itself is uncompromised. The link is plain HTTP on
+the LAN: the key protects integrity, not confidentiality.
+
+### Manual copy
+
 Copy `security-node.json` through an existing trusted transfer method to Aureon's
 data directory as returned by `core.data_dir()` (normally `C:\ProgramData\Aureon`,
 with environment/per-user fallbacks). The desktop source displays service states

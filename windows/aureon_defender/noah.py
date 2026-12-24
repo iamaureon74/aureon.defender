@@ -639,7 +639,16 @@ def native_host_loop(stdin=None, stdout=None):
         if len(raw) < 4:
             return
         n = struct.unpack("<I", raw)[0]
-        msg = json.loads(stdin.read(n).decode("utf-8") or "{}")
-        out = json.dumps(handle(msg)).encode("utf-8")
+        if n > 1_048_576:                      # browsers send at most 1 MB; anything bigger is not a browser
+            return
+        body = stdin.read(n)
+        if len(body) < n:
+            return
+        try:
+            msg = json.loads(body.decode("utf-8") or "{}")
+            reply = handle(msg) if isinstance(msg, dict) else {"error": "a message must be a JSON object"}
+        except (ValueError, UnicodeDecodeError):
+            reply = {"error": "that message was not valid JSON"}   # answer and keep listening, don't drop the extension
+        out = json.dumps(reply).encode("utf-8")
         stdout.write(struct.pack("<I", len(out)) + out)
         stdout.flush()

@@ -96,9 +96,9 @@ class FolderWatch:
                     out.append(e)
             else:
                 self.pending[p] = sig
-        for p in list(self.seen):
-            if p not in snap:
-                self.seen.pop(p)
+        for d in (self.seen, self.pending):        # files deleted or moved away are forgotten, also half-downloads
+            for p in [p for p in d if p not in snap]:
+                d.pop(p)
         return out
 
 

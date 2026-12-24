@@ -5,7 +5,14 @@ USB descriptors are spoofable; a baseline difference is not proof of an attack.
 """
 import argparse
 import hashlib
+import hmac
+import ipaddress
 import json
+import socket
+import threading
+import time
+import urllib.parse
+import urllib.request
 import platform
 import shutil
 import subprocess
@@ -16,9 +23,25 @@ SERVICES = ("usbguard", "crowdsec", "suricata", "auditd", "clamav-daemon", "piho
 TOOLS = ("usbguard", "aide", "lynis", "cscli", "suricata", "zeek", "clamscan", "osqueryi", "exiftool", "pihole")
 
 
+MAX_REPORT = 1_000_000
+SIG_HEADER = 'X-Aureon-Signature'
+
+
+def sign(body, key):
+    """HMAC-SHA256 of the report bytes with the key shared by the Node and the PC."""
+    return hmac.new(key.encode('utf-8'), body, hashlib.sha256).hexdigest()
+
+
 def load_report(path):
-    """Import an operator-copied report; it is not authenticated remote attestation."""
-    data = json.loads(Path(path).read_text(encoding='utf-8'))
+    """Read the report on the PC: copied by hand, or fetched from the Node by the engine (then provenance says so)."""
+    data = validate(json.loads(Path(path).read_text(encoding='utf-8')))
+    kept = data.get('provenance_fetched')
+    data['provenance'] = kept if isinstance(kept, str) and kept.startswith('fetched from ') \
+        else 'operator-imported; not authenticated attestation'
+    return data
+
+
+def validate(data):
     if not isinstance(data, dict) or data.get('version') != 1 or data.get('mode') != 'read_only':
         raise ValueError('unsupported security-node report')
     t = datetime.fromisoformat(data['generated_at'].replace('Z', '+00:00'))
@@ -26,10 +49,92 @@ def load_report(path):
         raise ValueError('report timestamp requires timezone')
     age = (datetime.now(timezone.utc)-t).total_seconds()
     data['stale'] = age > 300 or age < -60
-    data['provenance'] = 'operator-imported; not authenticated attestation'
     if not isinstance(data.get('findings'), list) or any(not isinstance(f, dict) or not isinstance(f.get('text'), str) for f in data['findings']):
         raise ValueError('invalid report findings')
     return data
+
+
+def lan_only(url):
+    """The PC only asks the Node on this network: an http(s) address whose name resolves to private or loopback IPs."""
+    u = urllib.parse.urlparse(url)
+    if u.scheme not in ('http', 'https') or not u.hostname or u.username or u.password:
+        raise ValueError('node address must be http(s)://host:port/report.json')
+    try:
+        addrs = {a[4][0] for a in socket.getaddrinfo(u.hostname, u.port or (443 if u.scheme == 'https' else 80))}
+    except OSError as ex:
+        raise ValueError(f'node not found on this network: {u.hostname}') from ex
+    for a in addrs:
+        ip = ipaddress.ip_address(a.split('%')[0])
+        if not (ip.is_private or ip.is_loopback or ip.is_link_local):
+            raise ValueError(f'{u.hostname} is not on this network ({ip}); the node report is only fetched over the LAN')
+    return u
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *a, **k):
+        raise ValueError('the node answered with a redirect: ignored, the report must come from the address you linked')
+
+
+_LAN_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect)
+
+
+def fetch_report(url, key=None, timeout=5, opener=None):
+    """Ask the Node for its report. With a shared key, a report without the right signature is refused."""
+    u = lan_only(url)
+    req = urllib.request.Request(url, headers={'User-Agent': 'aureon.defender'})
+    # straight to the Node: never through a system proxy, and no redirect may send the PC off this network
+    with (opener or _LAN_OPENER.open)(req, timeout=timeout) as r:
+        body = r.read(MAX_REPORT + 1)
+        sig = r.headers.get(SIG_HEADER, '')
+    if len(body) > MAX_REPORT:
+        raise ValueError('node report is too large')
+    if key:
+        if not sig or not hmac.compare_digest(sig, sign(body, key)):
+            raise ValueError('node report signature does not match the shared key: ignored')
+    data = validate(json.loads(body.decode('utf-8')))
+    data['provenance_fetched'] = f"fetched from {u.hostname} · " + (
+        'signed with the shared key' if key else 'unsigned: set the same key on the node and the pc to check it')
+    data['fetched_at'] = time.time()
+    return data
+
+
+def serve(host='0.0.0.0', port=8765, every=60, key=None, baseline=None, ready=None):
+    """On the Node: serve GET /report.json, refreshed every `every` seconds. Read-only; nothing else is served."""
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+    cache = {'t': 0, 'body': b''}
+    lock = threading.Lock()
+
+    def body():
+        with lock:
+            if time.time() - cache['t'] >= every:
+                cache['body'] = json.dumps(collect(baseline)).encode('utf-8')
+                cache['t'] = time.time()
+            return cache['body']
+
+    class H(BaseHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+        def do_GET(self):
+            if urllib.parse.urlparse(self.path).path != '/report.json':
+                self.send_response(404)
+                self.send_header('Content-Length', '0')
+                self.end_headers()
+                return
+            data = body()
+            self.send_response(200)
+            self.send_header('Content-Type', 'application/json')
+            self.send_header('Content-Length', str(len(data)))
+            self.send_header('Cache-Control', 'no-store')
+            if key:
+                self.send_header(SIG_HEADER, sign(data, key))
+            self.end_headers()
+            self.wfile.write(data)
+
+    srv = ThreadingHTTPServer((host, port), H)
+    if ready:
+        ready(srv)
+    srv.serve_forever()
 
 
 def usb_inventory(root=Path('/sys/bus/usb/devices')):
@@ -112,6 +217,9 @@ def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--baseline', help='Earlier security-node JSON report explicitly trusted by the operator')
     p.add_argument('--out')
+    p.add_argument('--serve', metavar='HOST:PORT', help='serve /report.json on this address for the PC to fetch (read-only)')
+    p.add_argument('--every', type=int, default=60, help='with --serve: seconds between fresh reports')
+    p.add_argument('--key-file', help='with --serve: file holding the key shared with the PC; reports are signed with it')
     a = p.parse_args(argv)
     try:
         baseline = None
@@ -121,6 +229,13 @@ def main(argv=None):
                 raise ValueError('baseline requires version 1 and observed USB data')
             baseline = old['usb']
             compare([], baseline)  # validate even if current host is not Linux
+        if a.serve:
+            host, _, port = a.serve.rpartition(':')
+            key = Path(a.key_file).read_text(encoding='utf-8').strip() if a.key_file else None
+            print(f'serving the node report on http://{host or "0.0.0.0"}:{port}/report.json every {a.every}s'
+                  + (' (signed)' if key else ' (unsigned: add --key-file to sign it)'))
+            serve(host or '0.0.0.0', int(port), max(10, a.every), key, baseline)
+            return 0
         report = json.dumps(collect(baseline), indent=2)
         if a.out:
             Path(a.out).write_text(report+'\n', encoding='utf-8')

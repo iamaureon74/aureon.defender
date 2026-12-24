@@ -13,7 +13,7 @@ import time
 from pathlib import Path
 
 from . import feeds as feedmod
-from .core import VERSION, Journal, Settings, atomic_write, data_dir
+from .core import SECRET_KEYS, VERSION, Journal, Settings, atomic_write, data_dir, load_json
 from .governor import Governor, child_flags, lower_own_priority
 from .monitors import NOWIN, Canary, FolderWatch, NetWatch, Persistence, vitals
 from .quarantine import ProtectedPath, Vault
@@ -115,11 +115,12 @@ class Engine:
             ("full_scan", 600, self.t_full_scan, "scheduled_scan"),
             ("netguard", 60, self.t_netguard, "network_guard"),
             ("link", 60, self.t_link, None),
+            ("node", 60, self.t_node, None),
         ]
         self.next = {name: 0 for name, *_ in self.tasks}
-        self._load_schedule()
         self.errors = {}                 # module name -> last error text (shown in the dashboard)
-        self.alerted = {}                # alert key -> time last raised (dedupe memory, kept separate from errors)
+        self.alerted = {}                # alert key -> time last raised (dedupe memory, kept across restarts)
+        self._load_schedule()
         self.hw = self._hardware_profile()
         self.gov = Governor(scale=self.hw.get("interval_scale", 1.0) if self.s.get("hardware_adaptive", True) else 1.0)
         self.state["hardware_profile"] = self.hw
@@ -234,7 +235,7 @@ class Engine:
                 days = self.s.get("trash_days", 30)
                 return {"severity": "high" if r["verdict"] == "malicious" else "medium", "kind": "threat", "blocked": True,
                         "title": f"removed {path.name} (quarantined)",
-                        "detail": f"why: {why} ({d['why']}). an encrypted copy is held in the vault for {days} days, then deleted."
+                        "detail": f"why: {why} ({d['why']}). a scrambled copy that cannot run is held in the vault for {days} days, then deleted."
                                   + (" it was in use, so it finishes leaving at the next restart." if later else ""),
                         "path": str(path), "quarantine_id": m["id"], "sha256": r.get("sha256")}
             except ProtectedPath as ex:
@@ -612,7 +613,7 @@ class Engine:
             self.emit({"severity": "high", "kind": "defender",
                        "title": f"{'Blocked' if r.get('ActionSuccess') else 'Found'} {name}",
                        "detail": f"Microsoft Defender engine · {(r.get('R') or '').replace('file:_', '')[:300]}"})
-        self.state["defender_seen"] = sorted(seen)
+        self.state["defender_seen"] = sorted(seen)[-2000:]        # bounded: an engine runs for months
         self.state["defender_relay_primed"] = True
 
     def t_leaks(self):
@@ -793,8 +794,12 @@ class Engine:
         evs = [e for e in self.j.recent(2000) if e["t"] > time.time() - 86400]
         hi = [e for e in evs if e["severity"] == "high"]
         md = [e for e in evs if e["severity"] == "medium"]
-        text = (f"Last 24h: {len(hi)} high, {len(md)} medium alerts, {self.state['counts']['scanned']} files scanned, "
-                f"{self.state['counts']['quarantined']} quarantined.")
+        base = self.state.get("_report_base") or {}
+        counts = self.state["counts"]
+        day = {k: counts.get(k, 0) - base.get(k, 0) for k in ("scanned", "quarantined")}   # since the last report, not since start
+        self.state["_report_base"] = dict(counts)
+        text = (f"Last 24h: {len(hi)} high, {len(md)} medium alerts, {day['scanned']} files scanned, "
+                f"{day['quarantined']} quarantined.")
         text += "\n\n" + summarize(evs)
         (data_dir() / "report.md").write_text(f"# Aureon daily report\n\n{text}\n", encoding="utf-8")
         self.j.add("info", "report", "Daily security report ready", text[:400])
@@ -810,7 +815,12 @@ class Engine:
             p.unlink(missing_ok=True)
             kind = req.get("type")
             if kind == "scan" and isinstance(req.get("path"), str) and req["path"]:
-                self.start_scan([Path(req["path"])], kind="folder")
+                p = Path(req["path"])
+                if self._scan_allowed(p):
+                    self.start_scan([p], kind="folder")
+                else:
+                    self.j.add("low", "scan", "a scan request was ignored",
+                               "the inbox only takes scans of your own folders and drives, not windows, program or aureon folders.")
             elif kind == "full_scan":
                 self.start_scan(None, kind="full")
             elif kind == "scan_cancel":
@@ -828,10 +838,37 @@ class Engine:
             elif kind == "leaks":
                 self.next["leaks"] = 0
             elif kind == "reload":
+                old = self.s.get("watch_folders")
                 self.s = self.settings_store.load()
                 self.scanner = Scanner(self.s, self.rep)
                 self.next["hosts"] = 0
+                self.next["node"] = 0
+                if self.s.get("watch_folders") != old:          # new folders are watched now, not after a restart
+                    self.watch = FolderWatch(self.s["watch_folders"], self._queue_file)
             # anything else is ignored: the inbox is writable by normal users, so it only takes harmless requests
+
+    @staticmethod
+    def _scan_allowed(p):
+        """The inbox is writable by any signed-in user and the engine is SYSTEM: a request may not point it at
+        Windows, installed programs or Aureon's own data, where a removal would be a privilege it lends out."""
+        try:
+            p = p.resolve()
+        except OSError:
+            return False
+        if not p.exists():
+            return False
+        bad = [data_dir()]
+        for var in ("WINDIR", "SYSTEMROOT", "PROGRAMFILES", "PROGRAMFILES(X86)", "PROGRAMDATA"):
+            if os.environ.get(var):
+                bad.append(Path(os.environ[var]))
+        for b in bad:
+            try:
+                b = b.resolve()
+            except OSError:
+                continue
+            if p == b or b in p.parents:
+                return False
+        return True
 
     def start_scan(self, roots, kind="full"):
         """Every scan (button, folder, schedule) runs here in the 24/7 engine, so closing or switching the
@@ -916,6 +953,30 @@ class Engine:
                        "they refresh as soon as the connection is back.")
         return {"_module_status": "offline_cached"}
 
+    def t_node(self):
+        """The Aureon Node (a Pi on this network) serves its report; the engine fetches it every minute, checks it
+        (LAN address only, size, shape, and the shared key's signature when one is set) and keeps it for the
+        Network & power page. New findings on the Node become journal lines like any other."""
+        url = self.s.get("node_report_url") or ""
+        if not url:
+            return {"_module_status": "off"}
+        from aureon.security_node import fetch_report
+        try:
+            rep = fetch_report(url, key=self.s.get("node_key") or None)
+        except (OSError, ValueError) as ex:
+            self.state["node"] = {"ok": False, "error": str(ex)[:300], "t": time.time()}
+            self.alert_once("node:unreachable", {"severity": "low", "kind": "node", "title": "the aureon node isn't answering",
+                            "detail": f"{str(ex)[:200]}. the pc keeps protecting itself; the node's view returns when it answers."}, cool=6 * 3600)
+            return {"_module_status": "partial"}
+        atomic_write(data_dir() / "security-node.json", json.dumps(rep))
+        self.state["node"] = {"ok": True, "t": time.time(), "findings": len(rep.get("findings", [])),
+                              "signed": "signed with" in rep.get("provenance_fetched", "")}
+        for f in rep.get("findings", []):
+            if f.get("level") in ("medium", "high"):
+                self.alert_once("node:" + f["text"][:120], {"severity": f["level"], "kind": "node", "title": "the aureon node noticed something",
+                                "detail": f["text"][:400]}, cool=6 * 3600)
+        return None
+
     def t_full_scan(self):
         """Every 3 days (scaled by hardware tier, never more than 5): a full scan, quietly, when the PC isn't busy."""
         if not hasattr(self, "last_full_scan"):
@@ -992,7 +1053,7 @@ class Engine:
 
     # ---------------- loop ----------------
     def write_status(self):
-        st = dict(self.state, heartbeat=time.time(), settings={**self.s, "abusech_key": "set" if self.s.get("abusech_key") else ""},
+        st = dict(self.state, heartbeat=time.time(), settings={k: ("set" if v else "") if k in SECRET_KEYS else v for k, v in self.s.items()},   # status.json is readable by every user
                   reputation=self.rep.count(),
                   feeds_age={k: self.feeds.age_hours(k) for k in feedmod.FEEDS}, quarantine=len(self.vault.list()),
                   pid=os.getpid(), errors=dict(self.errors), power=self.gov.snapshot(), scan_job=self._scan_snapshot())
@@ -1008,7 +1069,7 @@ class Engine:
         return snap
 
     SLOW = {"wifi", "persistence", "defender", "posture", "feeds", "report", "vitals", "radar", "devices", "defender_relay", "sentry", "assets",
-            "leaks", "hosts", "backups", "trash", "device_traces", "drain", "drivers", "full_scan", "netguard", "link"}
+            "leaks", "hosts", "backups", "trash", "device_traces", "drain", "drivers", "full_scan", "netguard", "link", "node"}
 
     def run_once(self, which="all", gen=None):
         now = time.time()
@@ -1054,8 +1115,19 @@ class Engine:
                         self.errors.pop(name, None)
         if which != "fast":
             self._save_schedule(now)
-        if which != "slow":
+        if which != "slow" and self._status_due(now):
             self.write_status()
+
+    def _status_due(self, now):
+        """status.json used to be rewritten every second, 24/7 (gigabytes a day on an SSD). Now: every second while a
+        scan runs or a count moves, otherwise every 5 s, well inside the agent's 30 s heartbeat check."""
+        key = (json.dumps(self.state.get("counts"), sort_keys=True), self.jobs.snapshot().get("status") if hasattr(self, "jobs") else None,
+               json.dumps(self.state.get("modules"), sort_keys=True))
+        busy = key[1] in ("running", "cancelling")
+        if busy or key != getattr(self, "_status_key", None) or now - getattr(self, "_status_t", 0) >= 5:
+            self._status_key, self._status_t = key, now
+            return True
+        return False
 
     # ---------------- staying alive ----------------
     def _load_schedule(self):
@@ -1068,6 +1140,8 @@ class Engine:
             t = saved.get(name)
             if every >= REMEMBER_AFTER and isinstance(t, (int, float)) and t > now:
                 self.next[name] = min(t, now + every * 4)    # a wrong clock can't push a check away for ever
+        alerts = load_json(data_dir() / "alerts-seen.json", {}) or {}
+        self.alerted.update({k: v for k, v in alerts.items() if isinstance(v, (int, float)) and now - 7 * 86400 < v <= now + 60})
 
     def _save_schedule(self, now):
         if now - getattr(self, "_schedule_saved", 0) < 60:
@@ -1075,11 +1149,13 @@ class Engine:
         self._schedule_saved = now
         keep = {name: round(self.next.get(name, 0)) for name, every, *_ in getattr(self, "tasks", [])
                 if every >= REMEMBER_AFTER and self.next.get(name, 0) > now}
-        if not keep and not getattr(self, "_schedule_written", False):
+        recent = {k: round(v) for k, v in getattr(self, "alerted", {}).items() if now - v < 7 * 86400}
+        if not keep and not recent and not getattr(self, "_schedule_written", False):
             return
         self._schedule_written = True
         try:
             atomic_write(data_dir() / "schedule.json", json.dumps(keep))
+            atomic_write(data_dir() / "alerts-seen.json", json.dumps(dict(sorted(recent.items(), key=lambda kv: kv[1])[-3000:])))
         except OSError:
             pass
 

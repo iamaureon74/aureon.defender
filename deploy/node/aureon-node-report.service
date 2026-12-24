@@ -1,0 +1,25 @@
+# Aureon Node: serves the Pi's read-only security report to the PC on this network.
+# 1. Make the key shared with the PC:  sudo install -d -m 700 /etc/aureon && openssl rand -hex 32 | sudo tee /etc/aureon/node.key >/dev/null && sudo chmod 600 /etc/aureon/node.key
+# 2. Install:  sudo cp aureon-node-report.service /etc/systemd/system/ && sudo systemctl enable --now aureon-node-report
+# 3. On the PC: Devices > Network & power > Pi security sensor: paste http://<pi address>:8765/report.json and the same key.
+#    Reports are signed with the key; the PC ignores any report without the right signature.
+[Unit]
+Description=Aureon Node report (read-only, LAN)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/aureon.defender
+ExecStart=/usr/bin/python3 -m aureon.security_node --serve 0.0.0.0:8765 --every 60 --key-file %d/node.key
+Restart=always
+RestartSec=10
+DynamicUser=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+LoadCredential=node.key:/etc/aureon/node.key
+
+[Install]
+WantedBy=multi-user.target
