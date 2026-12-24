@@ -83,8 +83,13 @@ def lock_workstation():
 
 
 class Follower:
-    """Tails the journal; hands medium/high events to the notifier; locks on USB alerts that ask for it."""
-    def __init__(self, journal, notify=None, lock=lock_workstation, notifier=None):
+    """Tails the journal; hands medium/high events to the notifier; locks on USB alerts that ask for it.
+
+    With a cursor file it remembers the newest event it handled, so what happened while the agent was closed (logged
+    off, restarting, crashed) is not lost: `missed` holds it, for one catch-up summary and any ransomware roll-back."""
+    CATCH_UP = 24 * 3600
+
+    def __init__(self, journal, notify=None, lock=lock_workstation, notifier=None, cursor=None):
         from .notify import Notifier
         self.j, self.lock = journal, lock
         if notify is not None:                     # simple callback (tests / legacy)
@@ -93,19 +98,55 @@ class Follower:
         else:
             from .notify import silent_setting
             self.notifier = notifier or Notifier(silent=silent_setting)
-        self.seen = {e["id"] for e in journal.recent(500)}
+        recent = journal.recent(500)
+        self.seen = {e["id"] for e in recent}
+        self.t = max((e.get("t", 0) for e in recent), default=0)
+        self.cursor = Path(cursor) if cursor else None
+        self.missed = []
+        last = load_json(self.cursor, {}).get("t") if self.cursor else None
+        if isinstance(last, (int, float)) and last:
+            floor = max(last, time.time() - self.CATCH_UP)
+            self.missed = [e for e in reversed(recent) if e.get("t", 0) > floor]
+        self._save()
+
+    def _save(self):
+        if self.cursor:
+            try:
+                atomic_write(self.cursor, json.dumps({"t": self.t}))
+            except OSError:
+                pass
 
     def poll(self):
-        fresh = [e for e in reversed(self.j.recent(100)) if e["id"] not in self.seen]
+        fresh = [e for e in self.j.since(self.t - 2) if e["id"] not in self.seen]
         for e in fresh:
             self.seen.add(e["id"])
+            self.t = max(self.t, e.get("t", 0))
             if e.get("lock"):
                 self.lock()
             if self.notifier:
                 self.notifier.handle(e)
             elif e["severity"] in ("medium", "high"):
                 self.notify(("⚠ " if e["severity"] == "high" else "") + e["title"], e.get("detail", ""))
+        if len(self.seen) > 5000:                  # bounded: the ids that matter are the last few seconds' worth
+            keep = {e["id"] for e in self.j.recent(500)}
+            self.seen &= keep
+        if fresh:
+            self._save()
         return fresh
+
+
+def away_summary(missed):
+    """One line for everything that happened while the agent was closed, instead of a flood of old toasts."""
+    loud = [e for e in missed if e.get("severity") in ("medium", "high")]
+    if not loud:
+        return None
+    removed = sum(1 for e in loud if e.get("blocked"))
+    high = sum(1 for e in loud if e.get("severity") == "high")
+    title = f"while aureon's window was closed: {len(loud)} alert{'s' if len(loud) != 1 else ''}"
+    detail = (f"{removed} handled automatically. " if removed else "") + (f"{high} marked high. " if high else "") + \
+        "latest: " + "; ".join(e.get("title", "") for e in loud[-3:]) + ". open the timeline to see them all."
+    return {"severity": "high" if high > removed else "medium", "kind": "agent", "title": title, "detail": detail,
+            "blocked": bool(removed) and removed == len(loud)}
 
 
 # ---------------- elevation helpers ----------------
@@ -123,12 +164,88 @@ def run_elevated(args):
     return r > 32
 
 
-def engine_alive():
+def engine_alive(stale=30):
     try:
         st = json.loads((data_dir() / "status.json").read_text(encoding="utf-8"))
-        return time.time() - st.get("heartbeat", 0) < 30, st
+        return time.time() - st.get("heartbeat", 0) < stale, st
     except (OSError, ValueError):
         return False, {}
+
+
+class EnginePulse:
+    """The agent keeps an ear on the engine's heartbeat. If it stops, you hear about it once and the agent starts it
+    again (the installed engine is also brought back by Task Scheduler on its own); when it's back, you hear that too."""
+    def __init__(self, journal, restart, stale=90, grace=120, retry=300):
+        self.j, self.restart, self.stale, self.retry = journal, restart, stale, retry
+        self.born = time.time()
+        self.grace = grace
+        self.down = None
+        self.tried = 0
+
+    def check(self, status, now=None):
+        now = now or time.time()
+        if now - self.born < self.grace:
+            return None                            # just started: the engine may still be coming up
+        beat = status.get("heartbeat", 0) if status else 0
+        if now - beat <= self.stale:
+            if self.down:
+                mins = max(1, round((now - self.down) / 60))
+                self.j.add("info", "engine", "protection is running again", f"the engine was not answering for about {mins} min.")
+                self.down = None
+                return "back"
+            return None
+        if not self.down:
+            self.down, self.tried = now, now
+            ok = self._try(status)
+            self.j.add("high", "engine", "the protection engine stopped answering",
+                       ("it is being started again now." if ok else
+                        "it starts again by itself within a few minutes; if it doesn't, restart the pc.")
+                       + " real-time scanning and the ransomware tripwire are paused until then.")
+            return "down"
+        if now - self.tried > self.retry:
+            self.tried = now
+            self._try(status)
+            return "retry"
+        return None
+
+    def _try(self, status):
+        try:
+            return bool(self.restart(status))
+        except Exception:
+            return False
+
+
+def restart_engine(api, status):
+    """Installed: ask Task Scheduler to run the engine task. Portable: start the engine again inside this process."""
+    if getattr(sys, "frozen", False) and os.name == "nt":
+        from .install import ENGINE_TASK
+        r = subprocess.run(["schtasks", "/run", "/tn", ENGINE_TASK], capture_output=True, timeout=30, creationflags=0x08000000)
+        if r.returncode == 0:
+            return True
+    th = getattr(api, "engine_thread", None)
+    pid = (status or {}).get("pid")
+    try:
+        import psutil
+        other = pid and pid != os.getpid() and psutil.pid_exists(pid)
+    except Exception:
+        other = False
+    if getattr(api, "portable", False) and not other and (th is None or not th.is_alive()):
+        from .engine import Engine
+        eng = Engine()
+        api.engine_thread = threading.Thread(target=eng.run, name="aureon-engine", daemon=True)
+        api.engine_thread.start()
+        return True
+    return False
+
+
+def engine_watch(api, interval=15):
+    pulse = EnginePulse(api.uj, lambda st: restart_engine(api, st))
+    while True:
+        try:
+            pulse.check(engine_alive()[1])
+        except Exception:
+            pass
+        time.sleep(interval)
 
 
 def inbox(req):
@@ -1006,11 +1123,17 @@ def memory_watch(api, keeper=None, interval=60):
 
 
 def on_ransomware(api, events):
-    """The engine's tripwire fired: put back what was encrypted since just before it, then say what came back."""
+    """The engine's tripwire fired: put back what was encrypted since just before it, then say what came back.
+
+    The tripwire and the engine's "stopped it" line both arrive for one attack: one roll-back covers both."""
     keeper = getattr(api, "keeper", None)
     for e in events:
         if e.get("kind") != "ransomware" or keeper is None:
             continue
+        last = getattr(api, "_rolled_back_t", None)
+        if isinstance(last, (int, float)) and abs(e["t"] - last) < 120:
+            continue
+        api._rolled_back_t = e["t"]
         try:
             res = keeper.rollback(e["t"] - 1800, before=e["t"] + 1)
         except Exception as ex:
@@ -1041,8 +1164,9 @@ def clipboard_watch(api):
         time.sleep(1.5)
 
 
-def run_agent(with_widget=True, open_ui=False):
+def run_agent(with_widget=True, open_ui=False, portable=False, engine_thread=None):
     api = Api()
+    api.portable, api.engine_thread = portable, engine_thread       # portable: the engine lives in this process
     srv, info = serve(api)
     try:
         from .noah import register_host
@@ -1052,17 +1176,35 @@ def run_agent(with_widget=True, open_ui=False):
     except Exception:
         pass
     threading.Thread(target=clipboard_watch, args=(api,), daemon=True).start()
-    followers = [Follower(api.j), Follower(api.uj)]
+    engine_f = Follower(api.j, cursor=user_dir() / "follow-engine.json")
+    followers = [engine_f, Follower(api.uj, cursor=user_dir() / "follow-user.json")]
 
     def follow():
+        # Catch up first: one summary for what happened while this window was closed, and a roll-back for any
+        # ransomware hit the agent wasn't here for (memory is the user's, so only the agent can put files back).
+        missed = sorted((e for f in followers for e in f.missed), key=lambda e: e.get("t", 0))
+        note = away_summary(missed)
+        if note:
+            api.uj.add(**note)
+        for _ in range(60):
+            if getattr(api, "keeper", None) is not None:
+                break
+            time.sleep(1)
+        try:
+            on_ransomware(api, engine_f.missed)
+        except Exception:
+            pass
         while True:
             for f in followers:
                 try:
-                    on_ransomware(api, f.poll())
+                    fresh = f.poll()
+                    if f is engine_f:                 # only the engine's tripwire starts a roll-back
+                        on_ransomware(api, fresh)
                 except Exception:
                     pass
             time.sleep(2)
     threading.Thread(target=follow, daemon=True).start()
+    threading.Thread(target=engine_watch, args=(api,), name="aureon-pulse", daemon=True).start()
     threading.Thread(target=phone_watch, args=(api,), daemon=True).start()
     threading.Thread(target=memory_watch, args=(api,), name="aureon-memory", daemon=True).start()
     if api.lan_info()["enabled"]:

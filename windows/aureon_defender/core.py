@@ -242,27 +242,45 @@ class Journal:
                 pass
         return ev
 
-    def recent(self, n=200, min_sev="info"):
+    def _tail(self, size_hint=2_000_000):
+        """Events newest first, from only the tail (~2 MB covers 5000 events): the dashboard polls this, so a full
+        5 MB read each time was wasted disk I/O and CPU."""
         if not self.path.exists():
-            return []
-        # Read only the tail (~2 MB covers 5000 events): the dashboard polls this, so a full 5 MB read each time
-        # was wasted disk I/O and CPU.
+            return
         with open(self.path, "rb") as f:
             f.seek(0, os.SEEK_END)
             size = f.tell()
-            f.seek(max(0, size - 2_000_000))
+            f.seek(max(0, size - size_hint))
             raw = f.read()
-        if size > 2_000_000:
+        if size > size_hint:
             raw = raw.split(b"\n", 1)[-1]               # drop the partial first line
-        lines = raw.decode("utf-8", errors="ignore").splitlines()[-5000:]
-        out = []
-        for line in reversed(lines):
+        for line in reversed(raw.decode("utf-8", errors="ignore").splitlines()[-5000:]):
             try:
-                e = json.loads(line)
+                yield json.loads(line)
             except ValueError:
                 continue
+
+    def recent(self, n=200, min_sev="info"):
+        out = []
+        for e in self._tail():
             if SEV.get(e.get("severity"), 0) >= SEV[min_sev]:
                 out.append(e)
                 if len(out) >= n:
                     break
         return out
+
+    def since(self, t, limit=5000):
+        """Every event newer than time t, oldest first. Followers use this instead of a fixed count, so a burst
+        of hundreds of events in a few seconds can't push one (a ransomware alert) out of view."""
+        out = []
+        for size in (64_000, 2_000_000):                # most polls only need the last few lines
+            out = []
+            for e in self._tail(size):
+                if e.get("t", 0) <= t:
+                    return out[::-1]
+                out.append(e)
+                if len(out) >= limit:
+                    return out[::-1]
+            if not self.path.exists() or self.path.stat().st_size <= size:
+                break
+        return out[::-1]

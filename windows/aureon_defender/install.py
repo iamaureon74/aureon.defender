@@ -5,7 +5,8 @@ Layout
   %ProgramData%\\Aureon\\           SYSTEM + Administrators full, Users read-only (settings can't be changed by malware running as you)
   %ProgramData%\\Aureon\\inbox      Users may drop harmless requests (scan, refresh)
 Tasks
-  "Aureon Defender Engine"  at startup, as SYSTEM, restarts every minute if it stops, no time limit, runs on battery
+  "Aureon Defender Engine"  at startup, as SYSTEM, restarts every minute if it stops, no time limit, runs on battery,
+                            and every 5 minutes starts it again if it isn't running (a backstop for the restarts)
   "Aureon Defender Agent"   at every logon, as the signed-in user (dashboard, toasts, widget)
 """
 import ctypes
@@ -53,6 +54,12 @@ Register-ScheduledTask -TaskName {psq(ENGINE_TASK)} -Force -Settings $set `
 Register-ScheduledTask -TaskName {psq(AGENT_TASK)} -Force -Settings $set `
   -Action (New-ScheduledTaskAction -Execute {e} -Argument 'agent') -Trigger (New-ScheduledTaskTrigger -AtLogOn) `
   -Principal (New-ScheduledTaskPrincipal -GroupId 'S-1-5-32-545' -RunLevel Limited) -Description 'Aureon Defender alerts, dashboard and desktop widget' | Out-Null
+try {{
+  # backstop: every 5 minutes, start the engine if it isn't running (after the 999 restarts, or if it was ended)
+  $t = Get-ScheduledTask -TaskName {psq(ENGINE_TASK)}
+  $rep = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(5) -RepetitionInterval (New-TimeSpan -Minutes 5)
+  Set-ScheduledTask -TaskName {psq(ENGINE_TASK)} -Trigger @($t.Triggers + $rep) | Out-Null
+}} catch {{ }}
 Start-ScheduledTask -TaskName {psq(ENGINE_TASK)}
 $s = (New-Object -ComObject WScript.Shell).CreateShortcut({psq(START_MENU)})
 $s.TargetPath = {e}; $s.Arguments = 'open'; $s.IconLocation = {e}; $s.Description = 'Aureon Defender'; $s.Save()

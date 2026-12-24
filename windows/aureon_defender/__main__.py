@@ -100,11 +100,13 @@ def main(argv=None):
                 if getattr(e, "code", None) == 403:      # agent is alive (it rejected the token-less call)
                     open_dashboard()
                     return 0
+        engine_thread = None
         if not engine_alive()[0]:
             from .engine import Engine
             eng = Engine()
-            threading.Thread(target=eng.run, daemon=True).start()
-        run_agent(with_widget=True, open_ui=True)
+            engine_thread = threading.Thread(target=eng.run, name="aureon-engine", daemon=True)
+            engine_thread.start()
+        run_agent(with_widget=True, open_ui=True, portable=True, engine_thread=engine_thread)
         return 0
     if cmd == "scan":
         from .engine import Engine

@@ -5,6 +5,7 @@ silently when there is no connection and retried later.
 """
 import json
 import os
+import queue
 import subprocess
 import sys
 import threading
@@ -60,6 +61,10 @@ def summarize(events):
 # Folders whose new photos, videos, songs and documents are cleaned of metadata and hidden branches on arrival.
 CLEAN_DIRS = {"downloads", "pictures", "desktop", "camera roll", "screenshots", "videos", "music"}
 
+REMEMBER_AFTER = 600        # checks this slow keep their next run across restarts (a restart doesn't redo them all)
+STALL_AFTER = 900           # a slow check still running after this long is set aside so the other checks carry on
+BACK_ONLINE_AFTER = 300     # an outage this long is worth one journal line, and a catch-up when the link returns
+
 
 class Engine:
     def __init__(self, journal=None, settings=None):
@@ -73,7 +78,9 @@ class Engine:
         self.stop = threading.Event()
         self.state = {"version": VERSION, "started": time.time(), "online": None, "defender": {},
                       "vitals": {}, "counts": {"scanned": 0, "quarantined": 0, "alerts": 0}, "modules": {}}
-        self.watch = FolderWatch(self.s["watch_folders"], self.on_file)
+        self.watch = FolderWatch(self.s["watch_folders"], self._queue_file)
+        self._rt_queue = queue.Queue(maxsize=2000)    # settled new files wait here for the real-time scan worker
+        self._rt_thread = None
         self.persist = Persistence()
         self.net = NetWatch(bad_ips=self.feeds.bad_ips)
         self.canary = Canary(on_hit=self.on_canary)
@@ -107,8 +114,10 @@ class Engine:
             ("drivers", 12 * 3600, self.t_drivers, "driver_audit"),
             ("full_scan", 600, self.t_full_scan, "scheduled_scan"),
             ("netguard", 60, self.t_netguard, "network_guard"),
+            ("link", 60, self.t_link, None),
         ]
         self.next = {name: 0 for name, *_ in self.tasks}
+        self._load_schedule()
         self.errors = {}                 # module name -> last error text (shown in the dashboard)
         self.alerted = {}                # alert key -> time last raised (dedupe memory, kept separate from errors)
         self.hw = self._hardware_profile()
@@ -413,6 +422,29 @@ class Engine:
     def t_realtime(self):
         for e in self.watch.tick():
             self.emit(e)
+
+    def _queue_file(self, path):
+        """A new file settled: scan it on the real-time worker, so a burst of downloads never makes the ransomware
+        tripwire or the keyboard guard wait. If the queue is full the file is scanned right here: none is dropped."""
+        try:
+            self._rt_queue.put_nowait(path)
+        except queue.Full:
+            return self.on_file(path)
+        if self._rt_thread is None or not self._rt_thread.is_alive():
+            self._rt_thread = threading.Thread(target=self._realtime_worker, name="aureon-realtime", daemon=True)
+            self._rt_thread.start()
+        return None
+
+    def _realtime_worker(self):
+        while not self.stop.is_set():
+            try:
+                path = self._rt_queue.get(timeout=30)
+            except queue.Empty:
+                return                                   # idle: the next file starts a fresh worker
+            try:
+                self.emit(self.on_file(path))
+            except Exception as ex:                      # one unreadable file never stops real-time protection
+                self.j.add("low", "realtime", f"couldn't scan {Path(path).name}", f"{ex.__class__.__name__}: {ex}")
 
     def t_canary(self):
         for e in self.canary.tick():
@@ -740,6 +772,7 @@ class Engine:
         on = feedmod.online()
         self.state["online"] = on
         if not on:
+            self.next["feeds"] = time.time() + 900       # try again soon; the link check also calls it back on reconnect
             return {"_module_status": "offline_cached"}
         rep = self.feeds.update(self.rep, key=self.s.get("abusech_key", ""))
         self.state["feeds"] = rep
@@ -855,6 +888,34 @@ class Engine:
         self.state["netguard"] = {"ssid": ssid, "auth": iface.get("auth"), "actions": actions}
         return None
 
+    def t_link(self):
+        """Online or offline, protection is the same; this only notices the change. Offline, everything runs from the
+        saved threat lists. Back online after an outage, stale lists and Defender's signatures are fetched at once."""
+        now = time.time()
+        on = feedmod.online()
+        was = self.state.get("online")
+        self.state["online"] = on
+        if on:
+            down = self.state.pop("offline_since", None)
+            if was is False and down and now - down >= BACK_ONLINE_AFTER:
+                ages = [a for a in (self.feeds.age_hours(k) for k in feedmod.FEEDS) if a is not None]
+                stale = not ages or max(ages) >= 6
+                if stale:
+                    self.next["feeds"] = 0
+                self.j.add("info", "update", "back online",
+                           f"offline for {round((now - down) / 60)} min; protection ran from the saved lists."
+                           + (" fetching fresh threat lists now." if stale else ""))
+            self.state.setdefault("online_since", now)
+            return None
+        self.state.pop("online_since", None)
+        since = self.state.setdefault("offline_since", now)
+        if now - since >= BACK_ONLINE_AFTER and not self.state.get("_offline_noted") == since:
+            self.state["_offline_noted"] = since
+            self.j.add("info", "update", "working offline",
+                       "no internet for a few minutes. every check keeps running from the saved threat lists; "
+                       "they refresh as soon as the connection is back.")
+        return {"_module_status": "offline_cached"}
+
     def t_full_scan(self):
         """Every 3 days (scaled by hardware tier, never more than 5): a full scan, quietly, when the PC isn't busy."""
         if not hasattr(self, "last_full_scan"):
@@ -947,17 +1008,24 @@ class Engine:
         return snap
 
     SLOW = {"wifi", "persistence", "defender", "posture", "feeds", "report", "vitals", "radar", "devices", "defender_relay", "sentry", "assets",
-            "leaks", "hosts", "backups", "trash", "device_traces", "drain", "drivers", "full_scan", "netguard"}
+            "leaks", "hosts", "backups", "trash", "device_traces", "drain", "drivers", "full_scan", "netguard", "link"}
 
-    def run_once(self, which="all"):
+    def run_once(self, which="all", gen=None):
         now = time.time()
         if not hasattr(self, "gov"):
             self.gov = Governor()
         if not hasattr(self, "hw"):
             self.hw = {}
+        stalled = self.__dict__.setdefault("_stalled", set())
+        busy = self.__dict__.setdefault("_busy", {})
         self.gov.sample(now)
         for name, every, fn, setting in self.tasks:
             if which == "fast" and name in self.SLOW or which == "slow" and name not in self.SLOW:
+                continue
+            if gen is not None and gen != getattr(self, "_slow_gen", gen):
+                return                                   # this loop was replaced while a check hung: let the new one run
+            if name in stalled:
+                self.state["modules"][name] = "stalled"
                 continue
             if setting and not self.s.get(setting, True):
                 self.state["modules"][name] = "off"
@@ -968,6 +1036,7 @@ class Engine:
                     self.state["modules"][name] = "deferred"
                     continue
                 self.next[name] = now + self.gov.interval(name, every)
+                busy[which] = (name, time.time(), gen)
                 try:
                     result = fn()
                     self.state["modules"][name] = result.get("_module_status", "ok") if isinstance(result, dict) else "ok"
@@ -977,25 +1046,87 @@ class Engine:
                     if name not in self.errors:
                         self.j.add("low", "engine", f"{name} module error", f"{ex.__class__.__name__}: {ex}")
                     self.errors[name] = f"{ex.__class__.__name__}: {ex}"
+                finally:
+                    if busy.get(which, (None, 0, None))[2] == gen:
+                        busy.pop(which, None)
+                    if name in stalled:                  # a hung check finally returned: it may run again
+                        stalled.discard(name)
+                        self.errors.pop(name, None)
+        if which != "fast":
+            self._save_schedule(now)
         if which != "slow":
             self.write_status()
+
+    # ---------------- staying alive ----------------
+    def _load_schedule(self):
+        """After a restart, slow checks keep the times they were due: a crash, an update or a reboot doesn't
+        re-download the feeds, re-hash every driver and rewrite the daily report all at once."""
+        from .core import load_json
+        saved = load_json(data_dir() / "schedule.json", {}) or {}
+        now = time.time()
+        for name, every, *_ in self.tasks:
+            t = saved.get(name)
+            if every >= REMEMBER_AFTER and isinstance(t, (int, float)) and t > now:
+                self.next[name] = min(t, now + every * 4)    # a wrong clock can't push a check away for ever
+
+    def _save_schedule(self, now):
+        if now - getattr(self, "_schedule_saved", 0) < 60:
+            return
+        self._schedule_saved = now
+        keep = {name: round(self.next.get(name, 0)) for name, every, *_ in getattr(self, "tasks", [])
+                if every >= REMEMBER_AFTER and self.next.get(name, 0) > now}
+        if not keep and not getattr(self, "_schedule_written", False):
+            return
+        self._schedule_written = True
+        try:
+            atomic_write(data_dir() / "schedule.json", json.dumps(keep))
+        except OSError:
+            pass
+
+    def _start_slow(self):
+        self._slow_gen = getattr(self, "_slow_gen", 0) + 1
+        gen = self._slow_gen
+
+        def slow():
+            while not self.stop.is_set() and gen == self._slow_gen:
+                try:
+                    self.run_once("slow", gen=gen)
+                except Exception as ex:          # never let one bad cycle stop protection
+                    self.errors["slow-loop"] = repr(ex)
+                self.stop.wait(5.0)
+        self._slow_thread = threading.Thread(target=slow, name=f"aureon-slow-{gen}", daemon=True)
+        self._slow_thread.start()
+
+    def watchdog(self, now=None):
+        """Run from the fast loop: if a slow check hangs (a stuck PowerShell, a dead network share) or the slow loop
+        died, set that check aside and start a fresh slow loop, so every other check keeps its schedule."""
+        now = now or time.time()
+        busy = getattr(self, "_busy", {}).get("slow")
+        hung = busy and now - busy[1] > STALL_AFTER
+        dead = getattr(self, "_slow_thread", None) is not None and not self._slow_thread.is_alive()
+        if not hung and not dead:
+            return None
+        if hung:
+            name = busy[0]
+            self.__dict__.setdefault("_stalled", set()).add(name)
+            self._busy.pop("slow", None)
+            self.errors[name] = f"set aside: still running after {round((now - busy[1]) / 60)} min"
+            self.j.add("medium", "engine", f"the {name} check got stuck, so it was set aside",
+                       "every other check carries on. it runs again by itself once it lets go.")
+        self._start_slow()
+        return busy[0] if hung else "slow-loop"
+
 
     def run(self):
         """Fast sensors (real-time, canary, USB, network) never wait behind slow checks."""
         lower_own_priority()
         self.j.add("info", "engine", f"Aureon engine {VERSION} started", f"pid {os.getpid()}, data {data_dir()}")
 
-        def slow():
-            while not self.stop.is_set():
-                try:
-                    self.run_once("slow")
-                except Exception as ex:          # never let one bad cycle stop protection
-                    self.errors["slow-loop"] = repr(ex)
-                self.stop.wait(5.0)
-        threading.Thread(target=slow, name="aureon-slow", daemon=True).start()
+        self._start_slow()
         while not self.stop.is_set():
             try:
                 self.run_once("fast")
+                self.watchdog()
             except Exception as ex:
                 self.errors["fast-loop"] = repr(ex)
             self.stop.wait(1.0)
