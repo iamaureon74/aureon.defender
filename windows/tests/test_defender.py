@@ -324,11 +324,14 @@ class StudioTest(unittest.TestCase):
 
     def test_preset_generates_wallpaper_and_widget(self):
         s, reg, d = self.mk()
-        out = s.apply_preset("Hearth", 160, 90, out_dir=d)
+        out = s.apply_preset("Nocturne", 160, 90, out_dir=d)
         self.assertTrue(Path(out["wallpaper"]).exists())
         self.assertEqual(self.wp, out["wallpaper"])
-        self.assertEqual(out["widget"]["font"], "Georgia")
-        self.assertEqual(s.current()["accent"], "#d9944a")
+        self.assertEqual(out["widget"]["font"], "Sitka Display")
+        self.assertEqual(out["widget"]["date_color"], "#C59E82")
+        cur = s.current()
+        self.assertEqual(cur["accent"].lower(), "#e3cdb4")
+        self.assertEqual((cur["apps"], cur["taskbar"]), ("dark", "center"))
 
     def test_all_presets_render(self):
         d = Path(tempfile.mkdtemp(dir=TMP))

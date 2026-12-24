@@ -8,7 +8,7 @@
   aureon.defender scan PATH        scan a file or folder now and print verdicts
   aureon.defender status           one-screen status
   aureon.defender update           refresh threat feeds now
-  aureon.defender studio list | preset NAME | restore
+  aureon.defender studio list | preset [Nocturne] | restore
   aureon.defender quarantine list | restore ID | delete ID
   aureon.defender settings --apply FILE     (used by the dashboard through the admin prompt)
 """
@@ -153,13 +153,16 @@ def main(argv=None):
         print(Feeds().update(Reputation()))
         return 0
     if cmd == "studio":
-        from .studio import PRESETS, Studio
+        from .studio import DEFAULT_PRESET, PRESETS, Studio
+        if args.action == "preset" and (args.name or DEFAULT_PRESET) not in PRESETS:
+            print(f"unknown look {args.name!r}: aureon has one look, {DEFAULT_PRESET}")
+            return 2
         s = Studio()
         if args.action == "list":
             for n, p in PRESETS.items():
                 print(f"{n:<10} {p['mode']:<6} accent {p['accent']}  widget font {p['widget']['font']}")
         elif args.action == "preset":
-            print(json.dumps(s.apply_preset(args.name), indent=1))
+            print(json.dumps(s.apply_preset(args.name or DEFAULT_PRESET), indent=1))
         else:
             print(f"restored {s.restore()} settings")
         return 0

@@ -151,15 +151,17 @@ class NoahImport(unittest.TestCase):
         sc = Scanner({"use_defender_engine": False}, Reputation(TMP / "r.db"))
         self.assertIsNotNone(sc.yara.rules)
 
-    def test_looks_become_presets(self):
-        for n in noah.LOOKS:
+    def test_noah_looks_ship_and_studio_has_one_wallpaper(self):
+        for n in noah.LOOKS:                                   # noah.shield's own looks are still bundled for the extension
             self.assertTrue(noah.look_path(n).exists(), n)
-        img = [k for k, v in studio.PRESETS.items() if v["wallpaper"].startswith("image:")]
-        self.assertEqual(sorted(v.split(":")[1] for v in (studio.PRESETS[k]["wallpaper"] for k in img)), sorted(noah.LOOKS))
-        out = TMP / "meteor.jpg"
-        studio.generate_wallpaper("image:meteor", studio.PRESETS["Meteor"]["palette"], 320, 200, out)
+        self.assertEqual([p["wallpaper"] for p in studio.PRESETS.values()], ["image:nocturne"])
+        self.assertTrue((studio.ASSETS / "nocturne.jpg").exists())
+        out = TMP / "nocturne.jpg"
+        studio.generate_wallpaper("image:nocturne", None, 320, 200, out)
         from PIL import Image
         self.assertEqual(Image.open(out).size, (320, 200))
+        with self.assertRaises(FileNotFoundError):
+            studio.generate_wallpaper("image:meteor", None, 32, 20, TMP / "x.jpg")
 
     def test_every_preset_in_a_group_and_readable(self):
         grouped = [n for names in studio.PRESET_GROUPS.values() for n in names]

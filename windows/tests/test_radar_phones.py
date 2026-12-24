@@ -210,11 +210,13 @@ class PhoneLinkAndResilience(unittest.TestCase):
             t.join()
         self.assertEqual(json.loads(p.read_text())["i"], 199)
 
-    def test_ember_preset_is_users_palette(self):
-        e = studio.PRESETS["Ember"]
-        self.assertEqual(e["palette"], ["#060608", "#141012", "#c9803f", "#ffd9b0"])
-        self.assertEqual(e["widget"]["hours"], 12)
-        self.assertEqual(list(studio.PRESETS)[0], "Ember")
+    def test_nocturne_is_the_only_look(self):
+        self.assertEqual(list(studio.PRESETS), ["Nocturne"])
+        n = studio.PRESETS["Nocturne"]
+        self.assertEqual(n["palette"], ["#0B0A09", "#16120E", "#E3CDB4", "#F4EADD"])
+        self.assertEqual(n["widget"]["hours"], 12)
+        self.assertFalse(n["accent_taskbar"])                 # an ivory taskbar would glare; the accent marks open apps instead
+        self.assertEqual(studio.WIDGET_DEFAULT["shield_color"], "#9DB397")
 
 
 if __name__ == "__main__":

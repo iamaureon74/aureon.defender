@@ -89,11 +89,12 @@ password breach check, the screen-recording extension watch, and noah's looks as
 
 ## Studio
 
-19 looks in groups: Yours (Ember), Cozy (Hearth, Gruvbox, Catppuccin), Nature (Moss, Everforest, Pasture),
-Moody (Kanagawa, Rosé Pine, Tokyo Night, Rain, Nord), noah.shield's photos (Meteor, Halo, Lights, Sea, Rings,
-Glitch) and Paper for daytime. A look sets the wallpaper at your screen size, light/dark, accent, taskbar, the
-desktop clock and **aureon.defender's own colours**. Also: brightness, 12/24-hour clock, seconds, date format, your
-own wallpaper and fonts. **Undo Studio changes** restores exactly what you had. Nothing needs admin rights.
+One look, **Nocturne**, with one wallpaper: the aureon pond, cropped to your screen size, so the desktop, the app
+and the site always match. Applying it sets dark mode, a lotus-ivory accent (taskbar left dark and see-through,
+icons centred), the desktop clock (ivory time, blush date, warm-grey stats, a sage shield line that turns ember
+when the shield is off) and **aureon.defender's own colours**. Also: brightness, 12/24-hour clock, seconds, date
+format, clock position and fonts. **Undo Studio changes** restores exactly what you had, wallpaper included.
+Nothing needs admin rights.
 
 ## Commands
 
@@ -103,7 +104,7 @@ aureon.defender scan <path>           scan now (exit code 3 when something is fo
 aureon.defender status | update
 aureon.defender devices list | sweep | clear
 aureon.defender leaks list | fix <id>
-aureon.defender studio list | preset Moss | restore
+aureon.defender studio list | preset | restore
 aureon.defender quarantine list | restore <id> | delete <id>
 ```
 

@@ -7,16 +7,13 @@ first so `restore()` puts the machine back exactly as it was. Nothing needs admi
   accent      accent colour on Start, taskbar and title bars
   transparency, taskbar alignment (left/centre), seconds on the taskbar clock
   time/date   12h/24h, short date pattern
-  wallpaper   generated in-app (aurora, mesh, dusk, grain, mono) at your screen resolution, or your own image
+  wallpaper   the aureon pond (assets/nocturne.jpg), cover-cropped to your screen: the one wallpaper aureon ships
   fonts       install .ttf/.otf for the current user; widgets use any installed family
   widgets     desktop clock/date/stats/shield (see widget.py)
 """
-import colorsys
 import ctypes
 import json
-import math
 import os
-import random
 import shutil
 from pathlib import Path
 
@@ -281,156 +278,52 @@ def screen_size():
 
 
 # ---------------- presets ----------------
-WIDGET_DEFAULT = {"enabled": True, "position": "top-left", "font": "Segoe UI Variable Display", "mono": "Cascadia Mono",
-                  "color": "#ffffff", "dim": "#b8c2cc", "clock_size": 96, "show_seconds": False, "hours": 24,
-                  "show_date": True, "show_stats": True, "show_shield": True, "opacity": 0.92}
+# Nocturne: one wallpaper (the pond), one look. Colours are sampled from that image:
+# lotus ivory for the clock and accent, blush for the date, warm grey for stats, sage when the shield is on.
+NOCTURNE = {"bg": "#0B0A09", "surface": "#16120E", "ivory": "#E3CDB4", "text": "#F4EADD",
+            "blush": "#C59E82", "dim": "#BDB3A7", "sage": "#9DB397", "ember": "#DA7660"}
 
-# Palette order: [background, surface, accent, text]. Community schemes credited by name; colours are their published values.
-def _p(mode, accent, wallpaper, palette, font, **widget):
-    return {"mode": mode, "accent": accent, "wallpaper": wallpaper, "palette": palette,
-            "widget": {"font": font, "color": palette[3], "dim": accent, **widget}}
+WIDGET_DEFAULT = {"enabled": True, "position": "top-left", "font": "Sitka Display", "mono": "Cascadia Mono",
+                  "color": NOCTURNE["text"], "dim": NOCTURNE["dim"], "date_color": NOCTURNE["blush"],
+                  "shield_color": NOCTURNE["sage"], "alert_color": NOCTURNE["ember"], "clock_size": 128,
+                  "show_seconds": False, "hours": 12, "show_date": True, "show_stats": True, "show_shield": True,
+                  "opacity": 0.95}
 
-
+# Palette order: [background, surface, accent, text].
 PRESETS = {
-    # yours
-    "Ember":        _p("dark", "#c9803f", "ember", ["#060608", "#141012", "#c9803f", "#ffd9b0"], "Bahnschrift Light", hours=12, clock_size=112),
-    # cozy
-    "Hearth":       _p("dark", "#d9944a", "haze", ["#14100d", "#221a14", "#d9944a", "#f3e2c7"], "Georgia", hours=12, position="bottom-left"),
-    "Gruvbox":      _p("dark", "#fabd2f", "grain", ["#1d2021", "#282828", "#fabd2f", "#ebdbb2"], "Cascadia Mono", position="bottom-right"),
-    "Catppuccin":   _p("dark", "#cba6f7", "haze", ["#11111b", "#1e1e2e", "#cba6f7", "#cdd6f4"], "Segoe UI Variable Display Light"),
-    # nature
-    "Moss":         _p("dark", "#8fae6b", "topo", ["#0c120e", "#16201a", "#8fae6b", "#e2e8d8"], "Bahnschrift Light", hours=12),
-    "Everforest":   _p("dark", "#a7c080", "topo", ["#1e2326", "#272e33", "#a7c080", "#d3c6aa"], "Segoe UI Variable Display Light"),
-    "Pasture":      _p("dark", "#a9c55b", "image:pasture", ["#0b110d", "#141d15", "#a9c55b", "#eef2dc"], "Bahnschrift Light", hours=12, position="top-right"),
-    # moody
-    "Kanagawa":     _p("dark", "#7e9cd8", "haze", ["#16161d", "#1f1f28", "#7e9cd8", "#dcd7ba"], "Sitka Heading"),
-    "Rosé Pine":    _p("dark", "#ebbcba", "haze", ["#191724", "#1f1d2e", "#ebbcba", "#e0def4"], "Segoe UI Variable Display Light"),
-    "Tokyo Night":  _p("dark", "#7aa2f7", "haze", ["#16161e", "#1a1b26", "#7aa2f7", "#c0caf5"], "Bahnschrift Light"),
-    "Rain":         _p("dark", "#8aa4b8", "topo", ["#0e1114", "#171c21", "#8aa4b8", "#dde3e8"], "Segoe UI Variable Display Light", hours=12),
-    "Nord":         _p("dark", "#88c0d0", "topo", ["#2e3440", "#3b4252", "#88c0d0", "#eceff4"], "Segoe UI Variable Display Light"),
-    # noah.shield's looks (real photos)
-    "Meteor":       _p("dark", "#f08a3c", "image:meteor", ["#05080c", "#0d1218", "#f08a3c", "#e3eaf0"], "Bahnschrift Light", hours=12, position="top-left"),
-    "Halo":         _p("dark", "#c6a265", "image:halo", ["#0e0e0e", "#181614", "#c6a265", "#efe6dc"], "Georgia", hours=12, position="top-right"),
-    "Lights":       _p("dark", "#f2d6a2", "image:lights", ["#0a0a09", "#141412", "#f2d6a2", "#efe7da"], "Bahnschrift Light", hours=12, position="bottom-left"),
-    "Sea":          _p("dark", "#c9cdd1", "image:sea", ["#141516", "#222426", "#c9cdd1", "#f1f3f4"], "Georgia", position="top-right"),
-    "Rings":        _p("dark", "#d7d2cb", "image:rings", ["#040406", "#0e0e11", "#d7d2cb", "#eeeae6"], "Segoe UI Variable Display Light", position="center"),
-    "Glitch":       _p("dark", "#c2c0b8", "image:glitch", ["#161719", "#222325", "#c2c0b8", "#f0eee9"], "Cascadia Mono", position="bottom-right"),
-    # light, for daytime
-    "Paper":        _p("light", "#2f6f62", "mono", ["#f3f1ec", "#e3dfd6", "#2f6f62", "#23312d"], "Segoe UI Variable Display Semibold", position="top-right"),
+    "Nocturne": {"mode": "dark", "accent": NOCTURNE["ivory"], "accent_taskbar": False, "taskbar": "center",
+                 "wallpaper": "image:nocturne",
+                 "palette": [NOCTURNE["bg"], NOCTURNE["surface"], NOCTURNE["ivory"], NOCTURNE["text"]],
+                 "widget": {k: WIDGET_DEFAULT[k] for k in ("font", "color", "dim", "date_color", "shield_color", "hours", "clock_size", "position")}},
 }
+DEFAULT_PRESET = "Nocturne"
+
+
 def preset_seed(name):
     return PRESETS[name].get("seed") or sum(ord(c) for c in name) % 97 + 3
 
 
-PRESET_GROUPS = {"Yours": ["Ember"], "Cozy": ["Hearth", "Gruvbox", "Catppuccin"], "Nature": ["Moss", "Everforest", "Pasture"],
-                 "Moody": ["Kanagawa", "Rosé Pine", "Tokyo Night", "Rain", "Nord"],
-                 "From noah.shield": ["Meteor", "Halo", "Lights", "Sea", "Rings", "Glitch"], "Light": ["Paper"]}
+PRESET_GROUPS = {"aureon": ["Nocturne"]}
 
 
-# ---------------- wallpaper generator ----------------
-def _lerp(a, b, t):
-    return tuple(int(a[i] + (b[i] - a[i]) * t) for i in range(3))
+# ---------------- wallpaper ----------------
+ASSETS = Path(__file__).parent / "assets"
 
 
-def _ramp(cols, t):
-    t = max(0.0, min(1.0, t)) * (len(cols) - 1)
-    i = min(int(t), len(cols) - 2)
-    return _lerp(cols[i], cols[i + 1], t - i)
-
-
-def _image_look(name, w, h, out):
-    """noah.shield's photo looks, cover-cropped to the screen."""
+def generate_wallpaper(style, palette, w, h, out, seed=7):
+    """The pond, cover-cropped to w x h. `style` is "image:<name>" for a picture in assets/; palette and seed are
+    kept for callers that pass them, and unused."""
     from PIL import Image
-    src = Path(__file__).parent / "noah_shield" / "looks" / f"{name}.jpg"
+    name = style.split(":", 1)[1] if style.startswith("image:") else "nocturne"
+    src = ASSETS / f"{name}.jpg"
+    if not src.exists():
+        raise FileNotFoundError(f"no wallpaper named {name!r}")
     with Image.open(src) as im:
         im = im.convert("RGB")
         scale = max(w / im.width, h / im.height)
         im = im.resize((max(w, round(im.width * scale)), max(h, round(im.height * scale))), Image.LANCZOS)
         x, y = (im.width - w) // 2, (im.height - h) // 2
         im.crop((x, y, x + w, y + h)).save(out, quality=92)
-    return out
-
-
-def generate_wallpaper(style, palette, w, h, out, seed=7):
-    """Render at 1/8 resolution with plain math, then upscale smoothly and add grain."""
-    from PIL import Image, ImageFilter
-    if style.startswith("image:"):
-        return _image_look(style.split(":", 1)[1], w, h, out)
-    rnd = random.Random(seed)
-    cols = [hex_to_rgb(c) for c in palette]
-    div = 3 if style == "topo" else 8          # contour lines need more resolution than soft gradients
-    sw, sh = max(64, w // div), max(36, h // div)
-    img = Image.new("RGB", (sw, sh))
-    px = img.load()
-    blobs = [(rnd.random() * sw, rnd.random() * sh, (0.35 + rnd.random() * 0.5) * max(sw, sh), cols[i % len(cols)])
-             for i in range(5)]
-    for y in range(sh):
-        for x in range(sw):
-            u, v = x / sw, y / sh
-            if style == "topo":
-                # contour lines over a quiet field: map-like, calm
-                f = (math.sin(u * 5.1 + math.sin(v * 3.3 + seed)) + math.sin(v * 6.7 + math.cos(u * 2.9 - seed)) * 0.8
-                     + math.sin((u + v) * 9.1) * 0.25)
-                band = abs(((f * 2.6) % 1.0) - 0.5) * 2          # 0 on a contour, 1 between contours
-                line = max(0.0, 1.0 - band / 0.06)
-                c = _lerp(cols[0], cols[1], 0.25 + 0.45 * v)
-                c = _lerp(c, cols[2], line * 0.35)
-            elif style == "haze":
-                acc, wsum = [0.0, 0.0, 0.0], 0.0
-                for bx, by, r, bc in blobs[:3]:
-                    wgt = math.exp(-((x - bx) ** 2 + (y - by) ** 2) / (r * r * 1.6))
-                    wsum += wgt
-                    for i in range(3):
-                        acc[i] += bc[i] * wgt
-                mix = tuple(a / wsum for a in acc) if wsum else cols[0]
-                c = _lerp(cols[0], mix, 0.42 * min(1.0, wsum * 1.4))
-            elif style == "ember":
-                # void sky, warm glow rising from a low horizon, faint ember haze
-                horizon = math.exp(-((v - 1.02) ** 2) / 0.09) * (0.75 + 0.25 * math.sin(u * 2.4 + 0.6))
-                core = math.exp(-(((u - 0.62) * sw / sh) ** 2 * 0.6 + (v - 0.95) ** 2) / 0.05)
-                c = _lerp(cols[0], cols[1], min(1.0, v * 0.9))
-                c = _lerp(c, cols[2], min(1.0, horizon * 0.85))
-                c = _lerp(c, cols[3], min(1.0, core * 0.55))
-            elif style == "aurora":
-                band = sum(math.exp(-((v - (0.35 + 0.12 * k + 0.08 * math.sin(u * 6.2 + k * 1.7))) ** 2) / 0.006) * (0.9 - 0.25 * k)
-                           for k in range(3))
-                base = _ramp(cols[:2], v * 0.9)
-                glow = _ramp(cols[2:], (math.sin(u * 3 + v * 2) + 1) / 2)
-                c = _lerp(base, glow, min(1.0, band))
-            elif style == "dusk":
-                c = _ramp(cols, (v + 0.15 * math.sin(u * 3.1)) * 1.05)
-                sun = math.exp(-(((u - 0.72) * sw / sh) ** 2 + (v - 0.62) ** 2) / 0.01)
-                c = _lerp(c, cols[-1], min(1.0, sun * 1.4))
-            elif style == "mono":
-                c = _ramp(cols[:3], v * 0.7 + 0.1 * math.sin(u * 2.5))
-            else:  # mesh / grain: soft blob field
-                acc, wsum = [0.0, 0.0, 0.0], 0.0
-                for bx, by, r, bc in blobs:
-                    wgt = math.exp(-((x - bx) ** 2 + (y - by) ** 2) / (r * r))
-                    wsum += wgt
-                    for i in range(3):
-                        acc[i] += bc[i] * wgt
-                mix = tuple(a / wsum for a in acc) if wsum else cols[0]
-                c = _lerp(cols[0], mix, 0.55 if style == "grain" else 0.95)
-            px[x, y] = c
-    blur = 1 if style == "topo" else max(2, w // 400)
-    img = img.resize((w, h), Image.BICUBIC).filter(ImageFilter.GaussianBlur(radius=blur))
-    if style == "ember":                          # sparks: small soft glowing dots drifting up from the horizon
-        from PIL import ImageDraw
-        sparks = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-        d = ImageDraw.Draw(sparks)
-        glow = hex_to_rgb(palette[3])
-        for _ in range(max(40, w * h // 26000)):
-            y = int(h * (0.35 + 0.65 * rnd.random() ** 0.6))
-            x = int(w * rnd.random())
-            r = max(1, int(w / 1500 * (0.6 + rnd.random() * 1.8)))
-            a = int(40 + 180 * (y / h) * rnd.random())
-            d.ellipse((x - r, y - r, x + r, y + r), fill=glow + (a,))
-        sparks = sparks.filter(ImageFilter.GaussianBlur(radius=max(1, w // 1600)))
-        img = Image.alpha_composite(img.convert("RGBA"), sparks).convert("RGB")
-    grain = Image.effect_noise((w, h), 10 if style in ("grain", "mono") else 5).convert("RGB")
-    img = Image.blend(img, grain, 0.035)
-    img.save(out, optimize=True)
     return out
 
 

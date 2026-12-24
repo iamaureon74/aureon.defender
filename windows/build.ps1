@@ -32,6 +32,7 @@ if ($LASTEXITCODE) { Pop-Location; throw "tests failed" }
     --add-data "$PSScriptRoot\aureon_defender\rules;aureon_defender\rules" `
     --add-data "$PSScriptRoot\aureon_defender\integrity.json;aureon_defender" `
     --add-data "$PSScriptRoot\aureon_defender\noah_shield;aureon_defender\noah_shield" `
+    --add-data "$PSScriptRoot\aureon_defender\assets;aureon_defender\assets" `
     --add-data "$PSScriptRoot\aureon_defender\wallpaper.ps1;aureon_defender" `
     --hidden-import win32com.client --hidden-import pythoncom --hidden-import pywintypes `
     --hidden-import aureon.audit --hidden-import aureon.rfwatch --hidden-import aureon.hidguard --hidden-import aureon.analyst `

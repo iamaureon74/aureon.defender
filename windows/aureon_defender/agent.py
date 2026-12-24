@@ -24,33 +24,11 @@ from .core import VERSION, Journal, Settings, atomic_write, data_dir, user_dir
 from aureon.capability_plan import plan as capability_plan
 from .integrations import availability
 from .quarantine import Vault
-from .studio import PRESET_GROUPS, PRESETS, Studio, WIDGET_DEFAULT
+from .studio import DEFAULT_PRESET, PRESET_GROUPS, PRESETS, Studio, WIDGET_DEFAULT
 from .winmap import WINMAP
 
 HERE = Path(__file__).resolve().parent
 NOWIN = 0x08000000
-
-
-def readable(pal):
-    """Wallpaper colours made usable for UI: deep background, lifted surface, clear accent, light text."""
-    def rgb(h):
-        return [int(h[i:i + 2], 16) for i in (1, 3, 5)]
-
-    def hx(c):
-        return "#%02x%02x%02x" % tuple(max(0, min(255, int(v))) for v in c)
-
-    def lum(c):
-        return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
-    bg, sf, ac, tx = (rgb(h) for h in pal)
-    k = 22 / max(lum(bg), 1) if lum(bg) > 22 else 1           # keep the background dark
-    bg = [v * k for v in bg]
-    sf = [b + (s - b) * 0.5 + 10 for b, s in zip(bg, sf)]
-    if lum(ac) < 125:                                         # accent must stand out on dark
-        m = 150 / max(lum(ac), 1)
-        ac = [min(255, v * m) for v in ac]
-    if lum(tx) < 200:
-        tx = [t + (255 - t) * 0.75 for t in tx]
-    return [hx(bg), hx(sf), hx(ac), hx(tx)]
 
 
 PICK_PS = r"""
@@ -333,31 +311,12 @@ class Api:
             Api._browsers_cache = (time.time(), val)
         return val
 
-    _wall_cache = (None, None)
-
     def theme(self):
-        """The app's colours: a chosen look, or (default) sampled from the actual desktop wallpaper's pixels."""
-        name = (load_json(user_dir() / "agent_prefs.json", {}) or {}).get("theme", "Wallpaper")
-        if name == "Wallpaper":
-            from .studio import current_wallpaper
-            wp = current_wallpaper()
-            try:
-                sig = (wp, os.path.getmtime(wp)) if wp else None
-            except OSError:
-                sig = None
-            if sig and Api._wall_cache[0] == sig:
-                return Api._wall_cache[1]
-            if sig:
-                try:
-                    from .noah import palette_from_image
-                    pal = readable(palette_from_image(wp))
-                    t = {"name": "Wallpaper", "palette": pal, "accent": pal[2], "mode": "dark", "source": wp}
-                    Api._wall_cache = (sig, t)
-                    return t
-                except Exception:
-                    pass
-            name = "Ember"
-        p = PRESETS.get(name) or PRESETS["Ember"]
+        """The app's colours: Nocturne, the one look that matches the one wallpaper."""
+        name = (load_json(user_dir() / "agent_prefs.json", {}) or {}).get("theme")
+        if name not in PRESETS:
+            name = DEFAULT_PRESET
+        p = PRESETS[name]
         return {"name": name, "palette": p["palette"], "accent": p["accent"], "mode": p["mode"]}
 
     vault_pin = None
@@ -756,7 +715,7 @@ class Api:
                 ok = self.elevate(["settings", "--apply", str(tmp)])
                 return (200 if ok else 403), {"ok": ok, "message": "Approve the administrator prompt to save the key."}
         if path == "/api/theme":
-            if body.get("name") not in PRESETS and body.get("name") != "Wallpaper":
+            if body.get("name") not in PRESETS:
                 return 400, {"error": "unknown theme"}
             prefs = load_json(user_dir() / "agent_prefs.json", {}) or {}
             prefs["theme"] = body["name"]
@@ -838,7 +797,6 @@ class Api:
             prefs = load_json(user_dir() / "agent_prefs.json", {}) or {}
             prefs["theme"] = body["name"]                       # the app takes on the look too
             (user_dir() / "agent_prefs.json").write_text(json.dumps(prefs), encoding="utf-8")
-            Api._wall_cache = (None, None)
             return 200, {**res, "theme": self.theme()}
         if path == "/api/studio/set":
             b = body
@@ -853,10 +811,6 @@ class Api:
                 s.set_taskbar(b.get("taskbar", cur["taskbar"]), bool(b.get("seconds", cur["seconds"])))
             if "hours" in b:
                 s.set_time_format(int(b["hours"]), b.get("date", "yyyy-MM-dd"))
-            return 200, s.current()
-        if path == "/api/studio/wallpaper":
-            if body.get("path"):
-                s.set_wallpaper(body["path"], body.get("style", "fill"))
             return 200, s.current()
         if path == "/api/studio/font":
             return 200, {"installed": s.install_font(body["path"])}

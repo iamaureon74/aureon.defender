@@ -1,5 +1,6 @@
 """Desktop widget: big clock, date, live CPU/RAM/battery and the Aureon shield state, drawn straight on the
-wallpaper. Transparent, click-through, hidden from the taskbar and Alt-Tab, kept behind normal windows.
+wallpaper. Nocturne colours: ivory clock, blush date, warm-grey stats, sage shield line (ember when it is off).
+Transparent, click-through, hidden from the taskbar and Alt-Tab, kept behind normal windows.
 About 25 MB of RAM. Settings live in %APPDATA%/Aureon/widget.json (written by Studio presets).
 """
 import ctypes
@@ -66,9 +67,9 @@ class Widget:
         c = self.cfg
         f, size = c["font"], c["clock_size"]
         self.clock = tk.Label(self.root, font=(f, size), fg=c["color"], bg=KEY)
-        self.date = tk.Label(self.root, font=(f, max(14, size // 4)), fg=c["dim"], bg=KEY)
+        self.date = tk.Label(self.root, font=(f, max(14, size // 4)), fg=c.get("date_color") or c["dim"], bg=KEY)
         self.stats = tk.Label(self.root, font=(c["mono"], max(10, size // 9)), fg=c["dim"], bg=KEY, justify="left")
-        self.shield = tk.Label(self.root, font=(c["mono"], max(10, size // 9)), fg=c["dim"], bg=KEY)
+        self.shield = tk.Label(self.root, font=(c["mono"], max(10, size // 9)), fg=c.get("shield_color") or c["dim"], bg=KEY)
         anchor = "e" if "right" in c["position"] else "center" if c["position"] == "center" else "w"
         for w, on in ((self.clock, True), (self.date, c["show_date"]), (self.stats, c["show_stats"]), (self.shield, c["show_shield"])):
             if on:
@@ -121,7 +122,8 @@ class Widget:
             self.stats.config(text=self.stats_text())
         if self.cfg["show_shield"] and (first or now.second % 5 == 0):
             text, ok = shield_line()
-            self.shield.config(text=("●  " if ok else "○  ") + text)
+            colour = (self.cfg.get("shield_color") if ok else self.cfg.get("alert_color")) or self.cfg["dim"]
+            self.shield.config(text=("●  " if ok else "○  ") + text, fg=colour)
         if now.second % 30 == 0:
             self._to_bottom()
         if now.second % 3 == 0 and _cfg_mtime() != self.mtime:     # Studio changed the widget: rebuild
