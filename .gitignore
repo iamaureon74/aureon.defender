@@ -24,3 +24,6 @@ local.properties
 
 # test runs on linux without AUREON_DATA create a literal windows-path folder
 C:*/
+
+# pinned upstream projects, cloned on demand by `python -m aureon fetch` (pins in stack.json)
+upstream/

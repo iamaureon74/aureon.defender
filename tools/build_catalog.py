@@ -177,16 +177,8 @@ def main():
 
     build_capabilities(rows, by_repo)
 
-    if pin:
-        gm = []
-        for s in stack:
-            gm += [f'[submodule "{s["path"]}"]', f'\tpath = {s["path"]}', f'\turl = {s["url"]}.git',
-                   "\tshallow = true"]
-            # an empty folder keeps `git add -A` from treating the unfetched submodule as deleted
-            (ROOT / s["path"]).mkdir(parents=True, exist_ok=True)
-            subprocess.run(["git", "-C", str(ROOT), "update-index", "--add", "--cacheinfo",
-                            f"160000,{s['commit']},{s['path']}"], check=True)
-        (ROOT / ".gitmodules").write_text("\n".join(gm) + "\n", encoding="utf-8")
+    # The pins live in stack.json (url + commit) and `aureon fetch` clones them on demand. No git submodules:
+    # 215 of them made every clone, and Vercel's site build, wait on the upstream projects.
     print(f"{len(rows)} catalog rows, {len(stack)} picks written; pinned={pin}")
 
 

@@ -75,14 +75,30 @@ def cmd_components(a):
     return 0
 
 
+def fetch_commands(row):
+    """Shallow-clone one pinned upstream project at its exact commit, from stack.json (no git submodules:
+    the repository stays small to clone, and the site deploy never waits on 200 upstream projects)."""
+    dest = str(ROOT / row["path"])
+    return [["git", "init", "-q", dest],
+            ["git", "-C", dest, "fetch", "-q", "--depth", "1", row["url"] + ".git", row["commit"]],
+            ["git", "-C", dest, "checkout", "-q", "--detach", "FETCH_HEAD"]]
+
+
 def cmd_fetch(a):
-    rows = load_stack()
-    paths = [r["path"] for r in rows if r["layer"] in a.targets or r["repo"] in a.targets]
-    if not paths:
+    rows = [r for r in load_stack() if r["layer"] in a.targets or r["repo"] in a.targets]
+    if not rows:
         print("nothing matched")
         return 2
-    return subprocess.call(["git", "-C", str(ROOT), "submodule", "update", "--init", "--depth", "1",
-                            "--jobs", "8", "--", *paths])
+    failed = 0
+    for r in rows:
+        if (ROOT / r["path"] / ".git").exists():
+            print(f"already here  {r['path']}")
+            continue
+        (ROOT / r["path"]).mkdir(parents=True, exist_ok=True)
+        ok = all(subprocess.call(c) == 0 for c in fetch_commands(r))
+        failed += not ok
+        print(f"{'fetched' if ok else 'FAILED '}       {r['path']} @ {r['commit'][:12]}")
+    return 1 if failed else 0
 
 
 def cmd_caps(a):

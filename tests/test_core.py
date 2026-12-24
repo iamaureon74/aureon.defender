@@ -1,5 +1,4 @@
 """Catalog, capability map, organism graph, profiles and CLI."""
-import configparser
 import json
 import subprocess
 import sys
@@ -39,15 +38,20 @@ class Catalog(unittest.TestCase):
             self.assertIn(s["repo"], mapped)
         self.assertEqual(sum(m["picked"] for c in CAPS for m in c["members"]), len(STACK))
 
-    def test_gitmodules_match_stack(self):
-        cp = configparser.ConfigParser()
-        cp.read(ROOT / ".gitmodules", encoding="utf-8")
-        paths = {cp[s]["path"] for s in cp.sections()}
-        self.assertEqual(paths, {s["path"] for s in STACK})
-        out = subprocess.run(["git", "ls-files", "-s", "upstream"], cwd=ROOT, capture_output=True, text=True).stdout
-        pinned = {l.split("\t")[1]: l.split()[1] for l in out.splitlines() if l.startswith("160000")}
+    def test_pins_live_in_stack_not_submodules(self):
+        self.assertFalse((ROOT / ".gitmodules").exists())
+        out = subprocess.run(["git", "ls-files", "-s"], cwd=ROOT, capture_output=True, text=True).stdout
+        self.assertFalse([l for l in out.splitlines() if l.startswith("160000")], "no git submodules")
         for s in STACK:
-            self.assertEqual(pinned.get(s["path"]), s["commit"], s["path"])
+            self.assertTrue(s["path"].startswith("upstream/") and s["url"].startswith("https://github.com/"), s["repo"])
+
+    def test_fetch_clones_the_exact_pinned_commit(self):
+        from aureon import cli
+        s = STACK[0]
+        cmds = cli.fetch_commands(s)
+        self.assertEqual(cmds[1][-2:], [s["url"] + ".git", s["commit"]])
+        self.assertIn("--depth", cmds[1])
+        self.assertEqual(cmds[2][-1], "FETCH_HEAD")
 
 
 class Organism(unittest.TestCase):

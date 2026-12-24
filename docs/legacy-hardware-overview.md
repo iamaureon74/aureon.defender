@@ -88,7 +88,7 @@ CI runs the suite on Ubuntu and Windows, plus `docker compose config` and shellc
 
 ## Ground rules
 
-- Each upstream project keeps its own license. Submodules are not downloaded unless you `aureon fetch`.
+- Each upstream project keeps its own license. Nothing upstream is downloaded unless you `aureon fetch`, which clones the exact commit pinned in stack.json.
 - The audit/"vaccination" organ (scanners, WiFi/password auditing, OSINT) is for systems you own or are
   authorized to test. No profile installs it automatically.
 - RF tools only listen. Transmitter projects in the catalog need an amateur licence and are not wired in.
