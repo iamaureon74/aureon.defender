@@ -17,6 +17,19 @@ Signal interface, local security observations and direct downloads. **No app sto
 
 Only assets actually attached to the release are downloadable builds. Mac/Linux packages are previews, not ports of the full Windows security engine. iOS web installation is **not** a native IPA or a 24/7 system antivirus.
 
+## What is new in 0.6.0
+
+- **Nocturne**: one look for the whole app, with the pond as the only wallpaper. The dashboard has five tabs (Home, Activity, Privacy, Devices, Vault) plus Settings, new icons and a 3D pond on Home.
+- **One organism, online or offline**: the engine remembers when its slow checks are due, works offline from cached lists and catches up when the internet returns, sets aside a check that hangs, and scans new files on their own worker. The agent restarts the engine if it stops answering and shows what happened while the window was closed. A scheduled-task backstop restarts both every 5 minutes.
+- **Aureon Node link**: the Pi serves its read-only report and the PC fetches it every minute from your own network, signed with a shared key (`deploy/node/`).
+- **Audit fixes**:
+  - The phone link scans Downloads only and stays off on open Wi-Fi.
+  - Stored keys never leave the PC.
+  - Elevated settings are checked by hash and apply at once.
+  - status.json is written every 5 s instead of every second.
+  - The daily report counts the day.
+  - The dashboard meets WCAG AA contrast and has 44 px touch targets on phones.
+
 ## What is new in 0.5.1 (Windows download published; Android APK waits for its signing key)
 
 - **Scan and clean that actually finishes**: the full scan, folder scans and quick scans now run inside the 24/7 protection engine instead of the dashboard process, so switching tabs, closing the window or the dashboard restarting no longer stops them. Progress (files, rate, current file) shows live on the scan page. Findings go through autopilot (removed unless hardware needs them). A full scan runs on its own every 3 days when plugged in or above 50% battery, user folders first.
