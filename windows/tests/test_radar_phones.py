@@ -6,6 +6,7 @@ import tempfile
 import threading
 import time
 import unittest
+import unittest.mock
 from pathlib import Path
 
 WIN = Path(__file__).resolve().parent.parent
@@ -164,7 +165,10 @@ class PhoneLinkAndResilience(unittest.TestCase):
                         readonly=True, elevate=lambda a: False)
         for path in ("/api/settings", "/api/studio/preset", "/api/quarantine/delete", "/api/phone-link", "/api/widget"):
             self.assertEqual(api.post(path, {})[0], 403, path)
-        self.assertEqual(api.post("/api/scan", {"path": str(d / "none")})[0], 400)    # allowed endpoint, validated
+        # allowed endpoint, validated: read-only scans only ever take the home folder's Downloads, never the named
+        # path; point home at an empty folder so it holds regardless of the machine (CI runners have a Downloads)
+        with unittest.mock.patch.object(agent.Path, "home", return_value=d):
+            self.assertEqual(api.post("/api/scan", {"path": str(d / "none")})[0], 400)
 
     def test_lan_server_requires_its_own_token(self):
         import urllib.request
