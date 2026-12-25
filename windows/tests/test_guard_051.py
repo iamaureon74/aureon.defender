@@ -100,15 +100,20 @@ class EngineScan(unittest.TestCase):
             self.assertTrue(e.start_scan([root], kind="folder"))
             self.assertFalse(e.start_scan([root], kind="folder"))     # second request waits its turn
             self.assertEqual(len(e._scan_requests), 1)
+            def finished():
+                return [x for x in e.j.recent(50) if x["kind"] == "scan" and "folder scan completed" in x["title"]]
+            # wait for both scans to log completion: the engine pops the queued request before starting it, so
+            # "not running and nothing queued" alone can be seen in the gap between the two scans
             for _ in range(1200):
-                if e.jobs.snapshot()["status"] not in ("running", "cancelling") and not e._scan_requests:
+                if len(finished()) >= 2 and e.jobs.snapshot()["status"] not in ("running", "cancelling") \
+                        and not e._scan_requests:
                     break
                 time.sleep(0.05)
         snap = e.jobs.snapshot()
         self.assertEqual(snap["status"], "completed")
         self.assertFalse(bad.exists())
         self.assertTrue((root / "notes.txt").exists())
-        done = [x for x in e.j.recent(50) if x["kind"] == "scan" and "folder scan completed" in x["title"]]
+        done = finished()
         self.assertEqual(len(done), 2)                                 # the queued scan ran after the first
         self.assertTrue(any("1 removed automatically" in x["detail"] for x in done))
         self.assertIsNotNone(e._scan_snapshot())
